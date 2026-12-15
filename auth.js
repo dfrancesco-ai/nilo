@@ -77,7 +77,7 @@
         if (error) throw error;
         if (verify) return;
         status.textContent = '';
-        form.querySelector('p').textContent = 'Confira o e-mail e digite o código ou abra o link recebido.';
+        form.querySelector('p').textContent = 'Abra o e-mail do Nilo neste aparelho e toque no link para entrar. Se vier um código, digite abaixo.';
         otp.disabled = reset.hidden = otp.parentElement.hidden = false;
         otp.required = true;
         submit.textContent = 'Entrar';
