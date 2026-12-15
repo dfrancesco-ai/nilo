@@ -33,7 +33,7 @@
 .review-dialog::backdrop { background:rgba(0,0,0,.62); backdrop-filter:blur(5px) }
 .norte-app .review-dialog .sheet { width:100%; max-height:94dvh; background:var(--surface); gap:13px; padding-top:12px }
 .review-dialog h2 { font-size:20px }
-.review-dialog .neg { color:#f34d68 }
+.review-dialog .neg { color:var(--neg,#f34d68) }
 .review-dialog [role=alert]:empty { display:none }
 .norte-app .review-dialog .danger { color:white; background:#a02037 }
 .review-pair { display:grid; grid-template-columns:2fr 3fr; gap:10px }

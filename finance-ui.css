@@ -129,7 +129,7 @@
   .finance-tabs a { padding: 10px 13px; }
 }
 /* A cor dos valores assinados independe da paleta de fundo. */
-.norte-app #view .neg { color:#f34d68; }
+.norte-app #view .neg { color:var(--neg,#f34d68); }
 
 .norte-app button.finance-statement-row { width:100%; min-height:44px; color:inherit; text-align:left; background:transparent; border:0; border-radius:0; font:inherit; }
 .norte-app .finance-statement-types button, .norte-app .p-bank-option, .norte-app .p-eye { min-height:44px; min-width:44px; }
