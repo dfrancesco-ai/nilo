@@ -376,7 +376,7 @@ V.agenda=()=>{
 `<section class="card"><div class="head"><h2>A fazer</h2><span class="pill prev">${pending.length}</span></div><div class="list">${pending.length?reminderRows(pending):'<p class="muted">Nenhum lembrete pendente.</p>'}</div></section>
 ${done.length?`<section class="card"><div class="head"><h2>Concluídos</h2></div><div class="list">${reminderRows(done)}</div></section>`:""}`;
 };
-V.configuracoes=()=>header('Configurações','Personalize o Nilo') + window.passwordHint() +
+V.configuracoes=()=>header('Configurações','Personalize o Nilo') +
 `<section class="card"><div class="list"><a class="row review-link" href="#pendentes"><span class="iconbtn">${ic('list')}</span>Pendentes</a><button class="row review-link" data-password><span class="iconbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>Senha de acesso</button><button class="row" id="logout"><span class="iconbtn">${ic('sync')}</span>Sair</button><button class="row" id="themeBtn2" style="width:100%;text-align:left"><span class="iconbtn">${ic("gear")}</span><div class="t"><b>Alternar tema</b><small>Claro ou escuro</small></div></button><div class="row"><div class="t"><b>Conexões</b><small>Configuração das integrações em uma próxima etapa</small></div><span class="pill prev">Pendente</span></div></div></section>`;
 
 /* ---------- novo lançamento ---------- */
@@ -435,13 +435,13 @@ addEventListener('hashchange',()=>{if(!dataReady)return;render();scrollTo(0,0)})
 <link rel="stylesheet" href="finance-ui.css?v=20261215f">
 <script src="finance-ui.js?v=20261215f"></script>
 <link rel="stylesheet" href="home-ui.css?v=20261215f">
-<script src="home-ui.js?v=20261216a"></script>
+<script src="home-ui.js?v=20261216b"></script>
 <link rel="stylesheet" href="app-design.css">
 <script src="app-design.js?v=20261215f"></script>
 <link rel="stylesheet" href="wallet-ui.css?v=20261215f">
 <script src="wallet-ui.js?v=20261215f"></script>
-<link rel="stylesheet" href="review-ui.css?v=20261216a">
+<link rel="stylesheet" href="review-ui.css?v=20261216b">
 <script src="data/cloud-store.js?v=20261215f"></script>
 <script src="review-ui.js?v=20261216a"></script>
-<script src="auth.js?v=20261216a"></script>
+<script src="auth.js?v=20261216b"></script>
 </body></html>

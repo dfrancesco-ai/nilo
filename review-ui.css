@@ -50,6 +50,8 @@
 .analysis-bar i+i,.analysis-key span+span::before { background:#ffb0bd }
 .analysis-chart .review-link { border-top:1px solid var(--line); font-size:14px }
 
-.login-link { color:var(--muted); text-decoration:underline; text-underline-offset:4px }
-#password-hint button { min-height:44px }
-#password-hint p { margin:0 0 12px; line-height:1.5 }
+.login-form [hidden] { display:none !important }
+.login-form p { overflow-wrap:anywhere; line-height:1.45 }
+.login-alt { color:var(--muted); text-decoration:underline; text-underline-offset:4px }
+.login-alt:disabled { text-decoration:none; opacity:1 }
+.norte-app .login-form .field input[name=otp] { text-align:center; letter-spacing:.3em; font-size:22px; font-variant-numeric:tabular-nums }

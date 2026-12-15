@@ -5,22 +5,37 @@
   const redirect = location.origin + location.pathname;
   const storageKey = 'nilo-auth';
   let client, owner, leaving = false, checking = false, offline = false, loading = false;
-  let passwordKnown = false, dismissed = false;
 
-  function hintKey() { return 'nilo-password-dismissed-' + owner; }
-  function dismiss() {
-    dismissed = true;
-    if (!demo) try { localStorage.setItem(hintKey(),'1'); } catch {}
-    view.querySelector('#password-hint')?.remove();
+  function limited(error) {
+    return error.status === 429 || ['over_request_rate_limit','over_email_send_rate_limit'].includes(error.code);
   }
-  window.passwordHint = () => {
-    if (!owner || passwordKnown || dismissed) return '';
-    try { if (localStorage.getItem(hintKey())) return ''; } catch {}
-    return `<section class="card" id="password-hint">
-      <p>Crie uma senha para continuar conectado no app da Tela de Início</p>
-      <div class="review-buttons"><button class="btn primary" data-password>Criar senha</button>
-      <button id="dismiss-password">Dispensar</button></div></section>`;
-  };
+
+  function authMessage(error, action) {
+    if (limited(error)) return action === 'send'
+      ? 'Aguarde um minuto para pedir outro código.'
+      : 'Muitas tentativas. Aguarde um minuto e tente de novo.';
+    if (error.name === 'AuthSessionMissingError' || error.code === 'session_not_found')
+      return 'Sua sessão expirou, entre de novo.';
+    if (['TypeError','AuthRetryableFetchError','TimeoutError'].includes(error.name) && !(error.status >= 500))
+      return 'Sem conexão. Tente de novo.';
+    switch (error.code) {
+      case 'weak_password': return 'Senha fraca. Use uma senha mais longa e combine letras, números e símbolos.';
+      case 'same_password': return 'Escolha uma senha diferente da atual.';
+      case 'reauthentication_needed': return 'Entre de novo com um código e salve a senha logo em seguida.';
+      case 'otp_expired': return 'Código inválido ou expirado. Ele vale por 10 minutos. Peça outro código.';
+      case 'email_address_invalid': return 'Confira o endereço de e-mail.';
+    }
+    if (action === 'verify' && (error.code === 'invalid_credentials' || [400,403,422].includes(error.status)))
+      return 'Código incorreto ou expirado. Confira os 6 dígitos ou peça outro código.';
+    if (action === 'password' && (error.code === 'invalid_credentials' || error.status === 400))
+      return 'Confira o e-mail e a senha.';
+    return {
+      save:'Não foi possível salvar a senha. Tente de novo em instantes.',
+      send:'Não foi possível enviar o código. Confira o e-mail e tente de novo.',
+      verify:'Não foi possível conferir o código. Tente de novo em instantes.',
+      password:'Não foi possível entrar. Tente de novo em instantes.'
+    }[action];
+  }
 
   function passwordSheet() {
     const layer = document.getElementById('layer');
@@ -50,17 +65,12 @@
       save.disabled = true;
       status.textContent = 'Salvando…';
       try {
-        // O marcador serve apenas para ocultar a dica em outros dispositivos.
-        const {error} = await client.auth.updateUser({password:password.value,data:{nilo_password_set:true}});
+        const {error} = await client.auth.updateUser({password:password.value});
         if (error) throw error;
-        passwordKnown = true;
-        dismiss();
         dialog.close();
         toast('Senha salva');
       } catch (error) {
-        status.textContent = /reauth|secure password change/i.test(error.code + ' ' + error.message)
-          ? 'Entre de novo pelo link do e-mail e tente salvar a senha logo em seguida.'
-          : 'Não foi possível salvar. Confira sua conexão e tente outra senha.';
+        status.textContent = authMessage(error,'save');
       } finally { save.disabled = false; }
     };
     dialog.showModal();
@@ -101,7 +111,6 @@
   document.addEventListener('click', e => {
     if (e.target.closest('#logout')) exit();
     else if (e.target.closest('[data-password]')) passwordSheet();
-    else if (e.target.closest('#dismiss-password')) dismiss();
   });
 
   function login() {
@@ -113,69 +122,103 @@
         <h1>Entrar no Nilo</h1>
         <p class="muted">Você continuará conectado neste aparelho.</p>
         <label class="field">E-mail<input required type="email" name="email" autocomplete="username" placeholder="voce@exemplo.com"></label>
-        <label class="field">Senha<input required type="password" name="password" autocomplete="current-password"></label>
-        <label class="field" hidden>Código de acesso<input name="otp" inputmode="numeric" pattern="[0-9]{6,10}" autocomplete="one-time-code" disabled></label>
-        <button class="btn primary" type="submit">Entrar</button>
-        <button class="login-link" type="button">Entrar com link por e-mail</button>
-        <button type="reset" hidden>Usar outro e-mail ou reenviar</button>
+        <label class="field" hidden>Senha<input required disabled type="password" name="password" autocomplete="current-password"></label>
+        <label class="field" hidden>Código<input required disabled name="otp" inputmode="numeric" pattern="[0-9]{6}" title="Digite os 6 dígitos" autocomplete="one-time-code"></label>
+        <button class="btn primary" type="submit">Receber código</button>
+        <button class="login-alt resend" type="button" hidden>Reenviar código</button>
+        <button class="login-alt alternate" type="button">Entrar com senha</button>
         <div role="status"></div>
       </form>`;
     view.querySelector('.login-theme').onclick = toggleTheme;
     const form = view.querySelector('form');
-    const link = form.querySelector(".login-link");
     const { email, password, otp } = form.elements;
     const submit = form.querySelector('[type=submit]');
-    const reset = form.querySelector('[type=reset]');
+    const alternate = form.querySelector('.alternate');
+    const resend = form.querySelector('.resend');
     const status = form.querySelector('[role=status]');
-    form.onreset = login;
-    link.onclick = () => {
-      password.value = '';
-      password.parentElement.hidden = password.disabled = link.hidden = true;
-      reset.hidden = false;
-      reset.textContent = 'Voltar para a senha';
-      form.querySelector('p').textContent = 'Enviaremos um link para seu e-mail cadastrado.';
-      status.textContent = '';
-      submit.textContent = 'Enviar link';
-      if (email.value) form.requestSubmit();
+    const description = form.querySelector('p');
+    let mode = 'send', busy = false, deadline = 0, lastAddress, timer;
+
+    function controls() {
+      clearTimeout(timer);
+      const same = email.value.trim().toLowerCase() === lastAddress;
+      const seconds = same ? Math.max(0,Math.ceil((deadline-Date.now())/1000)) : 0;
+      const wait = seconds ? ` (${seconds} s)` : '';
+      resend.disabled = busy || seconds > 0;
+      resend.textContent = 'Reenviar código' + wait;
+      submit.disabled = busy || (mode === 'send' && seconds > 0);
+      submit.textContent = mode === 'send' ? 'Receber código' + wait : 'Entrar';
+      alternate.disabled = email.readOnly = busy;
+      if (seconds && mode !== 'password' && form.isConnected) timer = setTimeout(controls,1000);
+    }
+    function change(next) {
+      mode = next;
+      password.value = otp.value = status.textContent = '';
+      password.disabled = password.parentElement.hidden = mode !== 'password';
+      email.disabled = email.parentElement.hidden = mode === 'verify';
+      otp.disabled = otp.parentElement.hidden = resend.hidden = mode !== 'verify';
+      description.textContent = mode === 'verify'
+        ? `${demo ? 'Demonstração para' : 'Enviamos 6 dígitos para'} ${email.value.trim()}. O código vale por 10 minutos.`
+        : 'Você continuará conectado neste aparelho.';
+      alternate.textContent = mode === 'verify' ? 'Trocar e-mail' :
+        mode === 'password' ? 'Entrar com código' : 'Entrar com senha';
+      controls();
+    }
+    email.oninput = controls;
+    otp.oninput = () => { otp.value = otp.value.replace(/\s/g,''); };
+    alternate.onclick = () => {
+      change(mode === 'send' ? 'password' : 'send');
+      if (mode === 'password' && email.value) password.focus();
       else email.focus();
     };
-    form.onsubmit = async e => {
-      e.preventDefault();
-      if (!client) {
+    resend.onclick = () => run('send');
+    form.onsubmit = e => { e.preventDefault(); return run(mode); };
+    async function run(action) {
+      controls();
+      if (busy || (action === 'send' && resend.disabled)) return;
+      if (!client && !demo) {
         status.textContent = 'Acesso indisponível. Recarregue a página para tentar novamente.';
         return;
       }
-      const verify = !otp.disabled;
-      submit.disabled = link.disabled = reset.disabled = true;
-      email.readOnly = true;
-      status.textContent = verify ? 'Conferindo código…' : password.disabled ? 'Enviando…' : 'Entrando…';
+      const address = email.value.trim();
+      const token = otp.value.replace(/\s/g,'');
+      if (action === 'verify' && !/^[0-9]{6}$/.test(token)) {
+        status.textContent = 'Digite os 6 dígitos do código.';
+        return;
+      }
+      busy = true;
+      controls();
+      status.textContent = action === 'send' ? 'Enviando…' : 'Entrando…';
       try {
-        const address = email.value.trim();
-        const {error} = !password.disabled
-          ? await client.auth.signInWithPassword({email:address,password:password.value})
-          : verify
-          ? await client.auth.verifyOtp({email:address,token:otp.value.trim(),type:'email'})
-          : await client.auth.signInWithOtp({email:address,options:{shouldCreateUser:false,emailRedirectTo:redirect}});
-        if (error) throw error;
-        if (!password.disabled) {
-          passwordKnown = true;
-          password.value = '';
-          return;
+        if (!demo) {
+          const {error} = action === 'password'
+            ? await client.auth.signInWithPassword({email:address,password:password.value})
+            : action === 'verify'
+            ? await client.auth.verifyOtp({email:address,token,type:'email'})
+            : await client.auth.signInWithOtp({email:address,options:{shouldCreateUser:false}});
+          if (error) throw error;
         }
-        if (verify) return;
-        status.textContent = '';
-        form.querySelector('p').textContent = 'Abra o e-mail do Nilo neste aparelho e toque no link para entrar. Se vier um código, digite abaixo.';
-        otp.disabled = reset.hidden = otp.parentElement.hidden = false;
-        reset.textContent = 'Voltar ou usar outro e-mail';
-        otp.required = true;
-        submit.textContent = 'Entrar';
-        otp.focus();
-      } catch {
-        status.textContent = !password.disabled ? 'Não foi possível entrar. Confira o e-mail, a senha e a conexão.' :
-          verify ? 'Código inválido ou expirado. Confira e tente novamente.' : 'Não foi possível enviar. Confira o e-mail e tente de novo em instantes.';
-        if (!verify) email.readOnly = false;
-      } finally { submit.disabled = link.disabled = reset.disabled = false; }
-    };
+        if (action === 'send') {
+          lastAddress = address.toLowerCase();
+          deadline = Date.now()+60000;
+          change('verify');
+          otp.focus();
+        } else {
+          password.value = otp.value = '';
+          if (demo) status.textContent = 'A demonstração não autentica usuários.';
+        }
+      } catch (error) {
+        if (action === 'send' && limited(error)) {
+          lastAddress = address.toLowerCase();
+          deadline = Date.now()+60000;
+        }
+        status.textContent = authMessage(error,action);
+      } finally {
+        busy = false;
+        controls();
+      }
+    }
+    change('send');
     niloBoot.finish();
   }
 
@@ -207,7 +250,6 @@
   function accept(session) {
     if (leaving) return;
     if (owner && owner !== session.user.id) return location.reload();
-    passwordKnown ||= !!session.user.user_metadata?.nilo_password_set;
     if (owner) return;
     owner = session.user.id;
     try { window.navigator?.storage?.persist?.().catch(()=>{}); } catch {}
