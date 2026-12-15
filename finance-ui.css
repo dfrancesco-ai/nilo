@@ -46,12 +46,8 @@
 .norte-app .row > .p-bank-icon, .norte-app .card .head > .p-bank-icon { width:34px; height:34px; }
 .norte-app .accounts-overview .bank-row > .p-bank-icon { width:42px; height:42px; }
 .finance-footnote { font-size:13px; line-height:1.45; margin:8px 0 0; }
-.norte-app .finance-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
-.norte-app .wrap .finance-tabs a { position:relative; display:grid; place-items:center; padding:6px 4px; min-width:0; min-height:38px; font-size:14px; white-space:nowrap; }
-.norte-app .wrap .finance-tabs a::after { content:""; position:absolute; inset:-4px 0; }
-.norte-app .finance-toolbar + .top { margin:2px 0 0; gap:8px; }
-.norte-app .finance-toolbar + .top h1 { font-size:26px; line-height:1.15; }
-.norte-app .finance-toolbar + .top .sub { font-size:13px; margin-top:4px; }
+.norte-app .finance-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+.norte-app .wrap .finance-tabs a { position:relative; display:grid; place-items:center; padding:6px 4px; min-width:0; min-height:44px; font-size:clamp(12px,3.4vw,14px); white-space:nowrap; }
 .norte-app .finance-accounts-summary { padding:14px; }
 .norte-app .finance-accounts-summary .head { margin-bottom:0; gap:8px; }
 .norte-app .finance-accounts-summary .head h2 { font-size:14px; font-weight:400; }
@@ -63,10 +59,10 @@
 .norte-app .finance-accounts-summary .bank-row .t b { font-size:14px; font-weight:500; }
 .norte-app .finance-accounts-summary .bank-row .v { font-size:14px; }
 .finance-statement .head { margin-bottom:0; }
-.finance-statement-controls { display:grid; gap:10px; margin:16px 0; }
+.finance-statement-controls { display:grid; gap:12px; margin:0 0 16px; }
 .finance-statement-search { display:flex; align-items:center; gap:8px; min-width:0; padding:0 12px; min-height:44px; border:1px solid var(--glass-edge); border-radius:22px; background:var(--glass-control); }
 .finance-statement-search > .i { width:18px; height:18px; color:var(--muted); flex:none; }
-.finance-statement-search input { min-width:0; width:100%; padding:10px 0; border:0; outline:0; background:none; color:var(--fg); font:inherit; font-size:14px; }
+.finance-statement-search input { min-width:0; width:100%; padding:10px 0; border:0; outline:0; background:none; color:var(--fg); font:inherit; font-size:16px; min-height:44px; }
 .finance-statement-search:focus-within { outline:2px solid var(--fg); outline-offset:2px; }
 .finance-statement-search input::placeholder { color:var(--muted); }
 .finance-statement-types { display:flex; gap:6px; }
@@ -76,8 +72,8 @@
 .finance-statement-date { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); color:var(--muted); }
 .finance-statement-date h3 { margin:0; font-size:13px; font-weight:500; }
 .finance-statement-day-total { font-size:13px; white-space:nowrap; }
-.finance-statement-row { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:10px; padding:13px 0; }
-.finance-statement-icon { width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--glass-edge); border-radius:50%; background:var(--glass-control); color:var(--fg); }
+.finance-statement-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:8px; padding:12px 0; }
+.finance-statement-icon { width:28px; height:28px; display:grid; place-items:center; border:1px solid var(--glass-edge); border-radius:50%; background:var(--glass-control); color:var(--fg); }
 .finance-statement-icon .i { width:17px; height:17px; }
 .finance-statement-description { min-width:0; }
 .finance-statement-description b { display:block; font-size:14px; font-weight:500; overflow-wrap:anywhere; }
@@ -95,9 +91,9 @@
 .finance-statement-back > span { font-size:28px; line-height:1; }
 .norte-app .finance-statement-heading { font-size:26px; margin:4px 0 0; }
 /* Prévia de Contas compacta; o extrato completo mantém suas proporções. */
-.norte-app #view:has(> .finance-tabs) { gap:12px; }
+.norte-app #view:has(> .finance-tabs) { gap:16px; }
 .norte-app #view > .finance-toolbar + .top { margin:0; gap:8px; }
-.norte-app #view > .finance-toolbar + .top h1 { font-size:30px; line-height:1.2; }
+
 .norte-app #view:has(> .finance-statement-mini) > .finance-current-balance { padding:4px 2px; gap:3px; }
 .norte-app #view:has(> .finance-statement-mini) > .finance-current-balance > strong { font-size:28px; }
 .norte-app #view:has(> .finance-statement-mini) > .finance-current-balance > .finance-current-balance-label { font-size:13px; }
@@ -112,11 +108,11 @@
 .finance-statement-mini .finance-statement-icon { width:24px; height:24px; }
 .finance-statement-mini .finance-statement-icon .i { width:14px; height:14px; }
 .finance-statement-mini .finance-statement-description b { font-size:13px; line-height:1.25; }
-.finance-statement-mini .finance-statement-description small { margin-top:1px; font-size:11px; line-height:1.2; }
+.finance-statement-mini .finance-statement-description small { margin-top:1px; font-size:12px; line-height:1.35; }
 .finance-statement-mini .finance-statement-value { font-size:13px; }
-.finance-statement-mini .finance-statement-more { min-height:36px; margin-top:4px; font-size:13px; }
+.finance-statement-mini .finance-statement-more { min-height:44px; margin-top:4px; font-size:13px; }
 .norte-app .card.finance-upcoming { padding:12px; }
-.finance-upcoming-heading { display:flex; align-items:center; justify-content:flex-start; gap:6px; min-height:28px; margin-bottom:4px; color:var(--muted); text-decoration:none; }
+.finance-upcoming-heading { display:flex; align-items:center; justify-content:flex-start; gap:6px; min-height:44px; margin-bottom:4px; color:var(--muted); text-decoration:none; }
 .norte-app .finance-upcoming-heading h2 { margin:0; font-size:14px; line-height:1.3; font-weight:400; }
 .finance-upcoming-row { display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 0; }
 .finance-upcoming-icon { display:grid; place-items:center; width:24px; height:24px; border:1px solid var(--glass-edge); border-radius:50%; background:var(--glass-control); color:var(--fg); }
@@ -137,3 +133,22 @@
 
 .norte-app button.finance-statement-row { width:100%; min-height:44px; color:inherit; text-align:left; background:transparent; border:0; border-radius:0; font:inherit; }
 .norte-app .finance-statement-types button, .norte-app .p-bank-option, .norte-app .p-eye { min-height:44px; min-width:44px; }
+
+.norte-app .card.finance-statement-full { padding:16px; }
+.finance-statement-description b,
+.finance-statement-description small > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.finance-statement-description small { display:flex; gap:4px; align-items:center; }
+.pending-tag { flex:none; background:var(--surface-2); color:var(--fg); padding:2px 6px; border-radius:8px; font-size:11px; }
+.finance-statement-value { font-weight:550; }
+.finance-statement-row:has(.transfer-value) .finance-statement-icon { color:var(--muted); }
+.transfer-value { color:var(--muted); display:inline-flex; align-items:center; gap:4px; }
+.transfer-value .i { width:16px; height:16px; }
+.norte-app .finance-statement-mini .head h2,
+.norte-app .finance-upcoming-heading h2 { font-size:16px; font-weight:500; }
+.norte-app .finance-statement-mini .finance-statement-more { font-size:14px; }
+.norte-app .finance-statement-types button { flex:1; }
+.norte-app .tablewrap :is(td,th) { padding:12px 8px; }
+@media (max-width:430px) {
+  .norte-app td .evm { max-width:17vw; }
+  .norte-app .tablewrap :is(td,th) { padding-inline:6px; }
+}

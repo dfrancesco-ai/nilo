@@ -30,32 +30,36 @@ function reviewAnalysis() {
       ${NiloData.review.categories.map(c=>opt(c.id,c.nome,current)).join('')}
     </select></label>`;
   }
-  function row(t,index,unclassified=false) {
-    const subtitle = [dateLabel(t.data),NiloData.review.accountLabel(t.conta),origin(t.origem),
+  function row(t,index,names,unclassified=false) {
+    const subtitle = [dateLabel(t.data),names.get(t.conta) || NiloData.review.accountLabel(t.conta),origin(t.origem),
       unclassified?'':t.categoria_id?financial.category(t.categoria_id):'Sem categoria'].filter(Boolean).join(' · ');
+    const value = financial.movementAmount(t.valor_centavos,financial.transfer(t));
+    const name = escapeText(t.descricao || 'Movimentação');
+    if (unclassified) return `<button type="button" class="review-row review-choice" data-index="${index}" data-review="classificar">
+        <b>${name}</b>${value}
+        <small>${escapeText(subtitle)}</small><span class="review-cue">Categoria ›</span>
+      </button>`;
     return `<article class="review-row" data-index="${index}">
-      <div class="review-line"><b>${escapeText(t.descricao)}</b>${financial.amount(t.valor_centavos)}</div>
+      <div class="review-line"><b>${name}</b>${value}</div>
       <small>${escapeText(subtitle)}</small>
-      ${unclassified ? `<button class="btn" data-review="classificar">Escolher categoria</button>` :
-        `<div class="review-buttons">
-          <button class="btn primary" data-review="aprovar">Aprovar</button>
-          <button class="btn" data-review="corrigir">Corrigir</button>
-          <button data-review="excluir">Excluir</button>
-          <button class="btn" data-review="categoria">Classificar</button>
-        </div>`}
+      <div class="review-buttons">
+        <button class="btn primary" data-review="aprovar">Aprovar</button>
+        <button class="btn" data-review="corrigir">Corrigir</button>
+        <button class="btn" data-review="categoria">Classificar</button>
+        <button data-review="excluir">Excluir</button>
+      </div>
     </article>`;
   }
 
   V.pendentes = () => {
     const {pending,unknown} = NiloData.review;
-    const visibility = `<button class="p-eye" data-review-eye aria-label="${financial.hidden?'Mostrar':'Ocultar'} valores" aria-pressed="${financial.hidden}">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12s3-5 9-5 9 5 9 5"/><circle cx="12" cy="12" r="3"/></svg></button>`;
-    return header('Pendentes','Atalho, Grok e extratos',visibility) +
+    const names = financial.accountNames(NiloData.listAccounts());
+    return header('Pendentes','Atalho, Grok e extratos') +
       `<section class="card review-list" aria-label="Aguardando aprovação">
-        ${pending.map((t,i)=>row(t,i)).join('') || '<p class="muted">Tudo revisado por aqui.</p>'}
+        ${pending.map((t,i)=>row(t,i,names)).join('') || '<p class="muted">Tudo revisado por aqui.</p>'}
       </section>
-      <section class="card review-list"><h2>Sem categoria</h2><small>Últimos 30 dias · Todos os bancos</small>
-        ${unknown.map((t,i)=>row(t,i,true)).join('') || '<p class="muted">Nenhum lançamento para classificar.</p>'}
+      <section class="card review-list"><h2>Sem categoria ${unknown.length ? `<span class="pill prev">${unknown.length}</span>` : ''}</h2><small>Últimos 30 dias · Todos os bancos</small>
+        ${unknown.map((t,i)=>row(t,i,names,true)).join('') || '<p class="muted">Nenhum lançamento para classificar.</p>'}
       </section>`;
   };
 
@@ -89,7 +93,7 @@ function reviewAnalysis() {
       <form class="sheet">
         <div class="grab"></div>
         <h2 id="review-title">${title}</h2>
-        ${classify || remove ? `<div class="review-line"><b>${escapeText(t.descricao)}</b>${financial.amount(t.valor_centavos)}</div>` :
+        ${classify || remove ? `<div class="review-line"><b>${escapeText(t.descricao)}</b>${financial.movementAmount(t.valor_centavos,financial.transfer(t))}</div>` :
           `<label class="field">Descrição<input name="description" required maxlength="160" value="${escapeText(t.descricao)}"></label>
           <div class="review-pair"><label class="field">Tipo<select name="direction">${opt('out','Saída',t.valor_centavos<0?'out':'')}${opt('in','Entrada',t.valor_centavos>0?'in':'')}</select></label>
           <label class="field">Valor (R$)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" value="${value}"></label></div>
@@ -134,12 +138,6 @@ function reviewAnalysis() {
   addEventListener('hashchange',()=>layer.querySelector('dialog')?.close());
   document.addEventListener('click',event=>{
     if (!dataReady || busy) return;
-    if (event.target.closest('[data-review-eye]')) {
-      financial.toggle();
-      render();
-      document.querySelector('[data-review-eye]').focus();
-      return;
-    }
     const movement=event.target.closest('[data-classify-id]');
     if(movement){
       const t=NiloData.review.movement(movement.dataset.classifyId);

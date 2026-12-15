@@ -12,7 +12,22 @@ const financial = (() => {
   const bankName = id => bank(id)?.name || 'Conta';
   const money = value => hidden ? '••••' : Number.isFinite(value) ? srNeg(value) : '—';
   const amount = value => `<span class="num ${hidden || !value ? '' : value < 0 ? 'neg' : 'pos'}">${money(value)}</span>`;
-  const financePages = ['financas', 'cartoes', 'dividas', 'analise', 'investimentos', 'extrato'];
+  const transfer = item => item.kind === 'transfer' || (item.categoryId ?? item.categoria_id) === 'transferencia_propria';
+  const movementAmount = (value, own) => own
+    ? `<span class="num transfer-value">${ic('transfer','aria-hidden="true"')}<span class="finance-sr-only">Transferência própria </span>${money(value)}</span>`
+    : amount(value);
+  function dueLabel(iso) {
+    const today = civil(NiloData.getToday());
+    return +civil(iso) === +today ? 'hoje' : +civil(iso) === +addD(today,1) ? 'amanhã' : dateLabel(iso);
+  }
+  function accountNames(items) {
+    return new Map(items.map(a => {
+      const name = bank(a.institutionId)?.name;
+      const unique = !items.some(b => b.id !== a.id && b.institutionId === a.institutionId);
+      return [a.id, (unique && name) || a.displayName || name || 'Conta'];
+    }));
+  }
+
   const labels = new Map([['salario','Salário'],['saude','Saúde'],['dividas','Dívidas'],['cartao','Cartão'],['transferencia','Transferência']]);
   const category = id => {
     if (!id) return 'Categoria a definir';
@@ -60,7 +75,7 @@ const financial = (() => {
   const normalizeSearch = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 
   function statementIcon(item) {
-    if (item.tr) return ic('sync');
+    if (item.tr) return ic('transfer');
     if (item.v > 0) return ic('bank');
     if (item.cat === 'Saúde') return ic('heart');
     if (item.cat === 'Transporte') return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 2-5h12l2 5M3 10h18v8H3zM6 18v2M18 18v2M6 14h2M16 14h2"/></svg>';
@@ -70,14 +85,16 @@ const financial = (() => {
 
   function statementResults({ limit = Infinity, applyFilters = true } = {}) {
     const query = applyFilters ? normalizeSearch(statementSearch.trim()) : '';
-    const labels = new Map(accounts().map(a => [a.id, a.displayName || bankName(a.institutionId)]));
+    const scoped = accounts();
+    const labels = accountNames(scoped);
+    const fullNames = new Map(scoped.map(a=>[a.id,a.displayName]));
     const filtered = transactions(location.hash === '#movs', limit).map(tx => ({
-      id:tx.id, pending: tx.status && tx.status !== 'posted', d: tx.effectiveDate, v: tx.amountCents, tr: tx.kind === 'transfer',
+      id:tx.id, pending: tx.status && tx.status !== 'posted', d: tx.effectiveDate, v: tx.amountCents, tr: transfer(tx), full: fullNames.get(tx.accountId),
       desc: tx.description || 'Movimentação', cat: category(tx.categoryId),
       account: labels.get(tx.accountId) || 'Conta'
     })).filter(item => (!applyFilters || statementType === 'all' ||
       (!item.tr && (statementType === 'in' ? item.v > 0 : item.v < 0)))
-      && (!query || normalizeSearch(`${item.desc} ${item.cat} ${item.account}`).includes(query)));
+      && (!query || normalizeSearch(`${item.desc} ${item.cat} ${item.account} ${item.full || ""}`).includes(query)));
     const recent = filtered.slice(0, limit);
     if (!recent.length) return '<p class="muted finance-statement-empty" role="status">Nenhuma movimentação encontrada para esses filtros.</p>';
     const groups = new Map();
@@ -89,13 +106,15 @@ const financial = (() => {
     return [...groups].map(([iso, items]) => {
       const date = civil(iso);
       const label = `${+date === +today ? 'Hoje' : +date === +addD(today,-1) ? 'Ontem' : DIAS[date.getDay()] || 'Data indisponível'} · ${dateLabel(iso)}`;
-      const total = items.reduce((sum, item) => sum + (item.tr || item.pending ? 0 : item.v), 0);
+      const posted = items.filter(item => !item.tr && !item.pending);
+      const total = posted.reduce((sum, item) => sum + item.v, 0);
       return `<section class="finance-statement-day" aria-label="${label}">
-        <div class="finance-statement-date"><h3>${label}</h3><span class="finance-statement-day-total"><span class="finance-sr-only">${hidden ? '' : total < 0 ? 'Saída líquida dos itens exibidos: ' : 'Entrada líquida dos itens exibidos: '}</span>${amount(total)}</span></div>
+        <div class="finance-statement-date"><h3>${label}</h3>${posted.length ? `<span class="finance-statement-day-total"><span class="finance-sr-only">${hidden ? '' : total < 0 ? 'Saída líquida dos itens exibidos: ' : 'Entrada líquida dos itens exibidos: '}</span>${amount(total)}</span>` : ''}</div>
         ${items.map(item => `<button type="button" class="finance-statement-row" data-classify-id="${escapeText(item.id)}" title="Alterar categoria ou transferência">
           <span class="finance-statement-icon" aria-hidden="true">${statementIcon(item)}</span>
-          <span class="finance-statement-description"><b>${escapeText(item.desc)}</b><small>${item.pending ? 'Pendente · ' : ''}${item.tr ? 'Transferência entre contas' : escapeText(item.cat === '?' ? 'Categoria a definir' : item.cat)} · ${escapeText(item.account)}</small></span>
-          <span class="finance-statement-value"><span class="finance-sr-only">${hidden ? '' : item.tr ? 'Transferência: ' : item.v < 0 ? 'Saída: ' : 'Entrada: '}</span>${amount(item.v)}</span>
+          <span class="finance-statement-description"><b>${escapeText(item.desc)}</b>
+            <small>${item.pending ? '<span class="pending-tag">Pendente</span>' : ''}<span>${escapeText(item.account)} · ${item.tr ? 'Transferência própria' : escapeText(item.cat === '?' ? 'Sem categoria' : item.cat)}</span></small></span>
+          <span class="finance-statement-value"><span class="finance-sr-only">${hidden ? '' : item.tr ? 'Transferência: ' : item.v < 0 ? 'Saída: ' : 'Entrada: '}</span>${item.tr ? `<span class="num transfer-value">${money(item.v)}</span>` : amount(item.v)}</span>
         </button>`).join('')}
       </section>`;
     }).join('');
@@ -118,8 +137,9 @@ const financial = (() => {
 
   function currentBalance(compact = false) {
     const total = summary().balanceCents;
-    if (!accounts().length) return '<section class="card"><p class="muted">Nenhuma conta disponível.</p></section>';
-    return `<div class="finance-current-balance ${compact ? 'is-compact' : ''}"><strong>${amount(total)}</strong><span class="finance-current-balance-label">${accounts().some(a=>a.balanceCents==null)?'Saldo informado · parcial':'Saldo atual'}</span></div>`;
+    const list = accounts();
+    if (!list.length) return '<section class="card"><p class="muted">Nenhuma conta disponível.</p></section>';
+    return `<div class="finance-current-balance ${compact ? 'is-compact' : ''}"><strong>${amount(total)}</strong><span class="finance-current-balance-label">${total == null ? 'Saldo indisponível' : list.some(a=>a.balanceCents==null) ? 'Saldo informado · parcial' : 'Saldo atual'}</span></div>`;
   }
 
   function upcomingCommitments() {
@@ -128,32 +148,36 @@ const financial = (() => {
       <a class="finance-upcoming-heading" href="#fluxo"><h2>Próximos compromissos financeiros</h2><span aria-hidden="true">›</span></a>
       ${next.length ? next.map(item => `<div class="finance-upcoming-row">
         <span class="finance-upcoming-icon" aria-hidden="true">${ic('cal')}</span>
-        <div class="finance-upcoming-description"><b>${escapeText(item.description)}</b><small>Vence ${dateLabel(item.dueDate)}</small></div>
-        <span class="finance-upcoming-value"><span class="finance-sr-only">${hidden ? '' : 'Pagamento previsto: '}</span>${amount(item.amountCents)}</span>
+        <div class="finance-upcoming-description"><b>${escapeText(item.description)}</b><small>Vence ${dueLabel(item.dueDate)}</small></div>
+        <span class="finance-upcoming-value"><span class="finance-sr-only">${hidden ? '' : 'Pagamento previsto: '}</span>${movementAmount(item.amountCents,transfer(item))}</span>
       </div>`).join('') : `<p class="muted finance-upcoming-empty">${institution === 'all' ? 'Nenhum pagamento previsto nos próximos 35 dias.' : 'Nenhum pagamento vinculado a este banco nos próximos 35 dias.'}</p>`}
     </section>`;
   }
 
-  function top(current) {
-    const institutionIds = banks().map(item => item.id);
+  function toolbar(current) {
+    const filtered = current === 'inicio' || FINANCE_ROUTES.some(([route]) => route === current);
+    const showEye = filtered || current === 'pendentes';
+    const institutionIds = filtered ? banks().map(item => item.id) : [];
     const selected = institution === 'all' ? institutionIds : [institution];
-    const toolbar = `<header class="p-toolbar finance-toolbar">
+    return `<header class="p-toolbar finance-toolbar">
       ${current === 'extrato' ? '<a class="finance-statement-back" href="#financas" aria-label="Voltar para Contas"><span aria-hidden="true">‹</span> Contas</a>' : '<div class="nilo-brand-profile"><a class="p-avatar nilo-profile-avatar" href="#configuracoes" aria-label="Meu perfil"><img src="brand/nilo/mascote-nilo-transparente.png" alt="" draggable="false"></a></div>'}
       <div class="p-toolbar-right">
-        <button class="p-eye" data-finance-visibility type="button" aria-label="${hidden ? 'Mostrar valores' : 'Ocultar valores'}" aria-pressed="${hidden}">${eye}</button>
-        <button class="p-bank-picker" data-finance-bank type="button" aria-expanded="false" aria-controls="finance-bank-menu" aria-label="Filtrar bancos: ${institution === 'all' ? 'Todos os bancos' : escapeText(bankName(institution))}"><span class="p-mini-banks" aria-hidden="true">${selected.slice(0, 3).map(bankMark).join('')}<span>⌄</span></span></button>
+        ${showEye ? `<button class="p-eye" data-finance-visibility type="button" aria-label="${hidden ? 'Mostrar valores' : 'Ocultar valores'}" aria-pressed="${hidden}">${eye}</button>` : `<a class="p-eye" href="#inicio" aria-label="Voltar ao Início">${ic("home")}</a>`}
+        ${filtered ? `<button class="p-bank-picker" data-finance-bank type="button" aria-expanded="false" aria-controls="finance-bank-menu" aria-label="Filtrar bancos: ${institution === 'all' ? 'Todos os bancos' : escapeText(bankName(institution))}"><span class="p-mini-banks" aria-hidden="true">${selected.slice(0, 3).map(bankMark).join('')}<span>${ic("down")}</span></span></button>` : ""}
       </div>
-      <div class="p-bank-menu" id="finance-bank-menu" role="group" aria-label="Selecione um banco" hidden>
+      ${filtered ? `<div class="p-bank-menu" id="finance-bank-menu" role="group" aria-label="Selecione um banco" hidden>
         <button class="p-bank-option" data-finance-select="all" type="button" aria-pressed="${institution === 'all'}"><span class="p-menu-all-icon" aria-hidden="true">${ic('bank')}</span><span>Todos os bancos</span><span class="p-bank-check" aria-hidden="true">${institution === 'all' ? '✓' : ''}</span></button>
         ${institutionIds.map(id => `<button class="p-bank-option" data-finance-select="${escapeText(id)}" type="button" aria-pressed="${institution === id}">${bankMark(id)}<span>${escapeText(bankName(id))}</span><span class="p-bank-check" aria-hidden="true">${institution === id ? '✓' : ''}</span></button>`).join('')}
-        <a class="p-bank-manage" href="#configuracoes">Gerenciar contas</a>
-      </div>
+        <a class="p-bank-manage" href="#configuracoes">Configurações</a>
+      </div>` : ""}
     </header>`;
-    if (current === 'extrato') return toolbar + '<h1 class="finance-statement-heading">Extrato</h1><p class="muted">Toque para alterar a categoria ou marcar uma transferência própria.</p>';
-    return toolbar + header('Finanças', '') + `
+  }
+  function top(current) {
+    if (current === 'extrato') return header('Extrato','Toque em uma movimentação para alterar a categoria ou marcar uma transferência própria.');
+    return header('Finanças', '') + `
       <nav class="finance-tabs" aria-label="Visões financeiras">
-        ${[['financas', 'Contas'], ['cartoes', 'Cartões'], ['dividas', 'Dívidas'], ['analise', 'Análise']].map(([route, label]) =>
-          `<a href="#${route}" ${route === current ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+        ${[['financas', 'Contas'], ['cartoes', 'Cartões'], ['dividas', 'Dívidas'], ['analise', 'Análise'], ['investimentos', 'Invest.']].map(([route, label]) =>
+          `<a href="#${route}" ${route==="investimentos"?'aria-label="Investimentos"':""} ${route === current ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>`;
   }
 
@@ -171,7 +195,7 @@ const financial = (() => {
   V.investimentos = () => {
     const items = positions();
     return top('investimentos') + `<section class="card accounts-overview">
-      <h2>Total investido</h2>
+      <h2>Investimentos</h2>
       ${items.length ? `<div class="big">${amount(invested(items))}</div>` : ''}
       <div class="list">${items.map(item => `<div class="row bank-row">${bankMark(item.institutionId)}
         <div class="t"><b>${escapeText(item.displayName || 'Investimento')}</b><small>${escapeText([bank(item.institutionId)?.name,item.detail].filter(Boolean).join(' · '))}</small></div>
@@ -182,7 +206,7 @@ const financial = (() => {
   function scheduled(items, empty) {
     return items.map(item => `<div class="row bank-row">${bankMark(item.institutionId)}
       <div class="t"><b>${escapeText(item.description || 'Pagamento')}</b><small>${escapeText(bankName(item.institutionId))} · ${dateLabel(item.dueDate)}</small></div>
-      <div class="v">${amount(item.amountCents)}</div></div>`).join('') || `<p class="muted">${empty}</p>`;
+      <div class="v">${movementAmount(item.amountCents,transfer(item))}</div></div>`).join('') || `<p class="muted">${empty}</p>`;
   }
   V.dividas = () => {
     const installments = payments().filter(item => item.categoryId === 'dividas');
@@ -236,7 +260,7 @@ const financial = (() => {
       const net = items.reduce((sum,item)=>sum+item.amountCents,0);
       if (projected != null) projected += net;
       const label = escapeText(items.map(item=>item.description).join(' · '));
-      return `<tr><td>${dateLabel(date)}<small class="evm">${label}</small></td><td class="ev">${label}</td><td>${amount(net)}</td><td>${amount(projected)}</td></tr>`;
+      return `<tr><td>${dateLabel(date)}<small class="evm">${label}</small></td><td class="ev">${label}</td><td>${movementAmount(net,items.every(transfer))}</td><td>${amount(projected)}</td></tr>`;
     }).join('');
     return header('Fluxo diário','Projeção com os compromissos informados') +
       `<div class="grid"><section class="card c6"><div class="label">Hoje</div><div class="mid">${amount(balance)}</div></section>
@@ -256,8 +280,8 @@ const financial = (() => {
     const page = location.hash.slice(1);
     const view = document.getElementById('view');
     view.querySelectorAll('[data-fd]').forEach(button=>button.onclick=()=>{ horizon=+button.dataset.fd; render(); });
-    if (!financePages.includes(page) && page !== 'movs') return;
-    if (page !== 'movs') bindToolbar(view);
+    if (page !== 'extrato' && page !== 'movs') return;
+
     const search = view.querySelector('[data-finance-search]');
     if (search) {
       const results = view.querySelector('[data-finance-statement]');
@@ -274,6 +298,7 @@ const financial = (() => {
   };
   function bindToolbar(view) {
     const visibility = view.querySelector('[data-finance-visibility]');
+    if (!visibility) return;
     visibility.onclick = () => {
       hidden = !hidden;
       render();
@@ -281,6 +306,7 @@ const financial = (() => {
     };
     const bankPicker = view.querySelector('[data-finance-bank]');
     const menu = view.querySelector('#finance-bank-menu');
+    if (!bankPicker) return;
     bankPicker.onclick = () => {
       menu.hidden = !menu.hidden;
       bankPicker.setAttribute('aria-expanded', String(!menu.hidden));
@@ -305,7 +331,7 @@ const financial = (() => {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeBankMenu(true);
   });
-  return { banks, bank, bankMark, scope, accounts, summary, categories, category, payments, money, amount,
+  return { toolbar, bindToolbar, transfer, movementAmount, accountNames, dueLabel, banks, bank, bankMark, scope, accounts, summary, categories, category, payments, money, amount,
     get hidden() { return hidden; }, toggle() { hidden = !hidden; },
     get institution() { return institution; }, select(id) { institution = id; }
   };

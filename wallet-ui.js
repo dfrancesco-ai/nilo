@@ -55,9 +55,10 @@
     const body = (card.recentPurchases || []).slice(0,3).map(item => {
       const date = civil(item.date);
       const label = +date === +today ? 'Hoje' : +date === +addD(today,-1) ? 'Ontem' : dateLabel(item.date);
+      const own = financial.transfer(item);
       return `<div class="wallet-line">
-        <span class="wallet-line-desc"><b>${escapeText(item.description || 'Compra')}</b><small>${label} · ${item.status==='pending'?'Pendente · ':''}${escapeText(financial.category(item.categoryId))}</small></span>
-        <span class="wallet-line-val">${financial.amount(item.amountCents)}</span>
+        <span class="wallet-line-desc"><b>${escapeText(item.description || 'Compra')}</b><small>${label} · ${item.status==='pending'?'Pendente · ':''}${own ? 'Transferência própria' : escapeText(financial.category(item.categoryId))}</small></span>
+        <span class="wallet-line-val">${financial.movementAmount(item.amountCents,own)}</span>
       </div>`;
     }).join('');
     return `<section class="wallet-sec">

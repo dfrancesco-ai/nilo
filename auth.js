@@ -118,7 +118,7 @@
   function login() {
     document.body.classList.add('login-mode');
     view.innerHTML = `<div class="app-aurora" aria-hidden="true"></div>
-      <button class="p-eye login-theme" aria-label="Alternar tema">${ic('gear')}</button>
+      <button class="p-eye login-theme" aria-label="Alternar tema">${ic('theme')}</button>
       <form class="login-form">
         <img width="112" height="112" src="brand/nilo/mascote-nilo-transparente.png" alt="">
         <h1>Entrar no Nilo</h1>
