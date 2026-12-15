@@ -1,0 +1,51 @@
+.norte-app.login-mode > .tabbar { display:none }
+.norte-app.login-mode .wrap { min-height:95dvh; justify-content:center; padding:76px 24px 36px }
+.login-theme { position:absolute; top:28px; right:22px }
+.login-form { margin:auto; display:grid; gap:16px; width:min(100%,360px) }
+.login-form img { justify-self:center; object-fit:contain }
+.norte-app .login-form h1 { font-family:"Nilo Script",var(--f-ui); font-size:35px }
+:root[data-theme="light"] .login-form img { filter:brightness(.16) }
+:root[data-theme="light"] .login-mode .app-aurora { opacity:.25 }
+.login-form input::placeholder { color:var(--muted); opacity:1 }
+.login-form :is(h1,p,[role=status]) { text-align:center; margin:0 }
+.login-form [role=status] { min-height:44px; color:var(--muted); font-size:14px }
+.login-form .field { margin-top:12px }
+.norte-app :is(.login-form,.review-list,.review-dialog) :is(button,select,input:not([type=checkbox])),
+.review-link, .review-check, #logout { min-height:44px; justify-content:center; min-width:0 }
+.norte-app :is(.login-form,.review-dialog) .btn { min-height:49px; font-size:16px }
+.norte-app :is(.login-form,.review-dialog) .field { font-size:14px; gap:6px; min-width:0 }
+.norte-app :is(.login-form,.review-dialog) .field :is(input,select) { font-size:16px; background:var(--surface-2); color:var(--fg); max-width:100%; min-width:0 }
+.review-link, #logout { display:flex; align-items:center; gap:12px; text-decoration:none; justify-content:flex-start; width:100%; font-weight:550 }
+.review-link span:last-child { margin-left:auto; font-size:23px }
+.review-link b { border-radius:16px; background:var(--action); color:#092015; font:600 13px/24px var(--f-ui); text-align:center; min-width:24px }
+.review-line { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:15px }
+.review-line b { overflow-wrap:anywhere; font-weight:550 }
+.review-line .num { white-space:nowrap; font-weight:600; font-variant-numeric:tabular-nums }
+.review-list small,.analysis-chart :is(small,p),.analysis-key { color:var(--muted); font-size:13px; display:block; margin:4px 0 0 }
+.review-row { padding:16px 0; overflow-wrap:anywhere }
+.review-row:first-child { padding-top:0 }
+.review-row:last-child { padding-bottom:0 }
+.review-row + .review-row { border-top:1px solid var(--line) }
+.review-buttons { display:flex; gap:6px; margin-top:14px; flex-wrap:wrap }
+.review-buttons button { flex:1; font-size:14px; padding:8px }
+.review-row > button { margin-top:12px; width:100% }
+.review-dialog { background:transparent; padding:0; margin:auto auto 0; border:0; color:var(--fg); max-width:100%; max-height:96dvh; width:min(100%,520px); border-radius:26px 26px 0 0 }
+.review-dialog::backdrop { background:rgba(0,0,0,.62); backdrop-filter:blur(5px) }
+.norte-app .review-dialog .sheet { width:100%; max-height:94dvh; background:var(--surface); gap:13px; padding-top:12px }
+.review-dialog h2 { font-size:20px }
+.review-dialog .neg { color:#f34d68 }
+.review-dialog [role=alert]:empty { display:none }
+.review-dialog .danger { color:white; background:#a02037 }
+.review-pair { display:grid; grid-template-columns:2fr 3fr; gap:10px }
+.review-check { display:flex; gap:8px; align-items:center; justify-content:flex-start }
+.review-check input { width:20px; height:20px; accent-color:var(--accent) }
+.review-busy :is(.review-list,.review-dialog) button { opacity:.5; pointer-events:none }
+.analysis-item { margin:18px 0 }
+.analysis-item .review-line > div { margin-left:auto; text-align:right }
+.analysis-item small .num { font-weight:450 }
+.analysis-bar { margin-top:7px; display:flex; height:7px; border-radius:8px; background:var(--line); overflow:hidden }
+.analysis-key { display:flex; gap:16px; margin-top:16px }
+.analysis-key span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px }
+.analysis-bar i,.analysis-key span::before { background:#f34d68 }
+.analysis-bar i+i,.analysis-key span+span::before { background:#ffb0bd }
+.analysis-chart .review-link { border-top:1px solid var(--line); font-size:14px }

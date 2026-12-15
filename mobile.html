@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111116">
+  <title>Nilo · Prévia de iPhone</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #08090a; }
+    body { display: grid; place-items: center; min-height: 100dvh; padding: 28px 16px; }
+    .phone {
+      position: relative;
+      width: min(414px, calc(100vw - 32px));
+      height: min(900px, calc(100dvh - 56px));
+      min-height: 480px;
+      padding: 10px;
+      border: 2px solid #77797c;
+      border-radius: 58px;
+      background: #090a0b;
+      box-shadow: inset 0 0 0 2px #303235, 0 0 0 1px #242629, 0 24px 80px #000c;
+    }
+    .screen {
+      height: 100%;
+      border-radius: 46px;
+      overflow: hidden;
+      background: #111116;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 0 0 48px;
+      padding: 6px 26px 0;
+      color: #e9dec8;
+      font: 600 14px system-ui, sans-serif;
+    }
+    .camera {
+      position: absolute;
+      width: 112px;
+      height: 29px;
+      left: 50%;
+      top: 9px;
+      transform: translateX(-50%);
+      border-radius: 24px;
+      background: #000;
+    }
+    .camera::after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10202c;
+      box-shadow: inset 1px 1px 2px #3b5368;
+    }
+    .hardware { position: absolute; width: 4px; background: #66686c; border-radius: 3px; }
+    .mute { left: -5px; top: 99px; height: 24px; }
+    .volume-up { left: -5px; top: 143px; height: 48px; }
+    .volume-down { left: -5px; top: 204px; height: 48px; }
+    .power { right: -5px; top: 160px; height: 74px; }
+    iframe {
+      display: block;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      border: 0;
+      background: #111116;
+    }
+    .home-bar { height: 20px; flex: 0 0 20px; display: grid; place-items: center; }
+    .home-bar::after { content: ""; width: 116px; height: 5px; border-radius: 6px; background: #e9dec8; }
+    @media (max-width: 430px) {
+      body { padding: 18px 12px; }
+      .phone { width: calc(100vw - 24px); height: calc(100dvh - 36px); border-radius: 46px; padding: 8px; }
+      .screen { border-radius: 36px; }
+    }
+  </style>
+<link rel="icon" href="brand/nilo/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="brand/nilo/apple-touch-icon.png" sizes="180x180">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Nilo">
+</head>
+<body>
+  <div class="phone">
+    <span class="hardware mute" aria-hidden="true"></span>
+    <span class="hardware volume-up" aria-hidden="true"></span>
+    <span class="hardware volume-down" aria-hidden="true"></span>
+    <span class="hardware power" aria-hidden="true"></span>
+    <div class="screen">
+      <div class="status" aria-hidden="true"><span>9:41</span><span class="camera"></span><span>◒ ▰</span></div>
+      <iframe src="./index.html#inicio" title="Nilo em formato de iPhone"></iframe>
+      <div class="home-bar" aria-hidden="true"></div>
+    </div>
+  </div>
+</body>
+</html>

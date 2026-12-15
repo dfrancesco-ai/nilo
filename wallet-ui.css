@@ -1,0 +1,290 @@
+/* Carteira (rota #cartoes) — pilha estilo Wallet com visual próprio do Nilo.
+   Só atua sobre o conteúdo de .finance-card-list substituído por wallet-ui.js.
+   Face = imagem real do cartão (webp); cantos arredondados pelo CSS escondem a
+   borda do recorte. Aberto: o cartão sobe ao topo em tamanho cheio, o detalhe
+   rolável aparece abaixo e o(s) outro(s) cartão(ões) recolhem num rodapé fixo
+   acima da barra de navegação. Tocar no cartão aberto gira em 3D para o verso.
+   Preto + liquid glass, cantos ~16px, proporção ≈1,586:1. */
+
+.wallet {
+  --wallet-peek: 74px;            /* faixa superior visível quando empilhado */
+  --wallet-tray-peek: 58px;       /* faixa do cartão recolhido no rodapé */
+  --wallet-radius: 16px;
+  --wallet-h: 214px;              /* altura do cartão; recalculada em JS pela largura */
+  --wallet-neg: #f34d68;          /* negativos sem sinal, igual às telas financeiras */
+  --wallet-nav: 78px;             /* folga acima da barra de navegação inferior */
+  list-style: none;
+  /* width:100% é obrigatório: .finance-card-list é um grid e `margin:0 auto`
+     num grid-item desliga o stretch, colapsando a largura para o conteúdo
+     (que é absoluto = 0). Com width definido, max-width ainda limita e as
+     margens automáticas centram. */
+  width: 100%;
+  margin: 0 auto;
+  padding: 2px 0 0;
+  max-width: 420px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.wallet-item {
+  position: relative;
+  min-width: 0;
+}
+/* Empilhamento: cada cartão cobre o anterior, deixando só a faixa superior
+   (o topo da imagem, com o logo do banco). O último fica inteiro à frente. */
+.wallet-item + .wallet-item {
+  margin-top: calc(var(--wallet-peek) - var(--wallet-h));
+}
+
+/* O cartão é o botão que abre/fecha/gira. Serve de palco para o flip 3D. */
+.wallet-card {
+  display: block;
+  width: 100%;
+  height: var(--wallet-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  position: relative;
+  cursor: pointer;
+  perspective: 1400px;
+  -webkit-tap-highlight-color: transparent;
+}
+.wallet-card:focus-visible { outline: none; }
+.wallet-card:focus-visible .wallet-face-front,
+.wallet-card:focus-visible .wallet-flip { outline: 2px solid #fff; outline-offset: 3px; border-radius: var(--wallet-radius); }
+
+.wallet-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* O flip/face ficam num contexto 3D (perspective/preserve-3d) que atrapalha o
+     hit-testing do ponteiro real. Como pointer-events é herdado, desligá-lo aqui
+     faz todo o subárvore ignorar o toque, e o próprio <button> (plano) recebe o
+     clique/Enter/Espaço. */
+  pointer-events: none;
+}
+.wallet-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--wallet-radius);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 14px 34px -16px rgba(0, 0, 0, .85),
+    0 2px 6px -2px rgba(0, 0, 0, .55),
+    inset 0 0 0 1px rgba(255, 255, 255, .07);
+}
+.wallet-face-front { background: #0c0c10; }
+/* Brilho de vidro bem sutil na frente, sem obscurecer a arte. */
+.wallet-face-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 42%);
+}
+.wallet-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  pointer-events: none;
+}
+
+/* ---- Verso do cartão (visível ao girar) ---- */
+/* Essas superfícies continuam escuras mesmo no tema claro. */
+:root[data-theme="light"] :is(.wallet-face-back, .wallet-sec) {
+  --fg: #f4f4f2;
+  --muted: #b5b5bd;
+  color: var(--fg);
+}
+.wallet-face-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(160deg, rgba(34, 34, 43, .96), rgba(14, 14, 18, .98));
+  color: var(--fg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wallet-back-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wallet-back-thumb {
+  width: 54px;
+  height: 34px;
+  border-radius: 7px;
+  overflow: hidden;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.wallet-back-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.wallet-back-seal {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.wallet-back-seal.is-fechada { background: rgba(243, 77, 104, .18); color: #ff8aa0; box-shadow: inset 0 0 0 1px rgba(243, 77, 104, .4); }
+.wallet-back-seal.is-aberta { background: rgba(59, 227, 139, .16); color: #6fe6a6; box-shadow: inset 0 0 0 1px rgba(59, 227, 139, .4); }
+.wallet-back-mid { margin-top: 2px; display: flex; flex-direction: column; gap: 3px; }
+.wallet-back-num { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wallet-back-product { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.wallet-back-dates { margin: 0; font-size: 11px; color: var(--muted); }
+.wallet-back-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.wallet-back-foot > span { display: flex; flex-direction: column; min-width: 0; }
+.wallet-back-foot > span:last-child { text-align: right; }
+.wallet-back-foot small { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.wallet-back-foot b { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* ---- Barra de voltar/fechar (só no modo aberto) ---- */
+.wallet-back-bar { display: none; }
+.wallet.is-open .wallet-back-bar {
+  order: -2;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.wallet-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.wallet-back-btn span { font-size: 20px; line-height: 1; }
+.wallet-back-btn:hover { background: rgba(255, 255, 255, .12); }
+
+/* ---- Painel de detalhes ---- */
+.wallet-detail {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+}
+.wallet-detail-inner {
+  padding: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wallet-sec {
+  background: linear-gradient(180deg, rgba(23, 23, 31, .9), rgba(16, 16, 20, .94));
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 14px;
+  padding: 14px;
+}
+.wallet-sec h3 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 650;
+}
+.wallet-kpi { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wallet-kpi .wallet-kpi-val { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wallet-kpi .wallet-kpi-val.neg { color: var(--wallet-neg); }
+.wallet-status {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 999px;
+}
+.wallet-status.is-fechada { background: rgba(243, 77, 104, .18); color: #ff8aa0; }
+.wallet-status.is-aberta { background: rgba(59, 227, 139, .16); color: #6fe6a6; }
+.wallet-meta { display: flex; gap: 18px; margin-top: 10px; }
+.wallet-meta span { font-size: 12px; color: var(--muted); }
+.wallet-meta b { color: var(--fg); font-weight: 600; }
+
+.wallet-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .07); }
+.wallet-line:first-of-type { border-top: 0; }
+.wallet-line .wallet-line-desc { min-width: 0; }
+.wallet-line .wallet-line-desc b { display: block; font-weight: 550; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wallet-line .wallet-line-desc small { color: var(--muted); font-size: 12px; }
+.wallet-line .wallet-line-val { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.wallet-line .wallet-line-val.neg { color: var(--wallet-neg); }
+
+/* ---- Rodapé com cartões recolhidos (tray) ---- */
+/* No modo aberto, zera a sobreposição da pilha para o cartão não subir por cima
+   da barra de voltar/abas (o negativo de `.wallet-item + .wallet-item`). */
+.wallet.is-open .wallet-item { margin-top: 0; }
+.wallet.is-open .wallet-item.is-active { order: 0; }
+.wallet.is-open .wallet-item.is-active .wallet-card { height: var(--wallet-h); }
+.wallet.is-open .wallet-item.is-active .wallet-detail { max-height: none; opacity: 1; }
+/* Espaço no fim do detalhe para o conteúdo não ficar atrás do tray/barra. */
+.wallet.is-open .wallet-item.is-active .wallet-detail-inner {
+  padding-bottom: calc(var(--wallet-tray-peek) + var(--wallet-nav) + 24px);
+}
+
+.wallet.is-open .wallet-item.is-collapsed {
+  order: 1;
+  position: sticky;
+  bottom: calc(var(--wallet-nav) + env(safe-area-inset-bottom, 0px));
+  margin-top: 0;
+  /* Sem z-index: a ordem de pintura (order:1, depois do ativo) já põe o tray por
+     cima do detalhe. z-index aqui criava uma camada de composição que fazia o
+     ponteiro real errar o botão (o hit-test do ponteiro divergia do layout). */
+}
+.wallet.is-open .wallet-item.is-collapsed .wallet-card { height: var(--wallet-tray-peek); }
+.wallet.is-open .wallet-item.is-collapsed .wallet-face {
+  box-shadow: 0 -8px 24px -10px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+
+/* Empilhado: oculta o verso dos cartões de trás (ficam só com a faixa frontal). */
+.wallet:not(.is-open) .wallet-detail { display: none; }
+
+/* ---- Flip 3D ---- */
+.wallet-item.is-flipped .wallet-flip { transform: rotateY(180deg); }
+
+.wallet-empty { max-width: 420px; margin: 0 auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-item { transition: margin-top .34s cubic-bezier(.32, .72, 0, 1), transform .34s cubic-bezier(.32, .72, 0, 1), opacity .3s ease; }
+  .wallet-card { transition: height .34s cubic-bezier(.32, .72, 0, 1); }
+  .wallet-flip { transition: transform .45s cubic-bezier(.4, .2, .2, 1); }
+}
+/* Movimento reduzido: sem flip 3D — troca frente/verso por fade. */
+@media (prefers-reduced-motion: reduce) {
+  .wallet-flip { transition: none; }
+  .wallet-item.is-flipped .wallet-flip { transform: none; }
+  .wallet-face-back { transform: none; opacity: 0; transition: opacity .2s ease; }
+  .wallet-face-front { transition: opacity .2s ease; }
+  .wallet-item.is-flipped .wallet-face-front { opacity: 0; }
+  .wallet-item.is-flipped .wallet-face-back { opacity: 1; }
+}
+
+@media (max-width: 360px) {
+  .wallet { --wallet-peek: 66px; }
+  .wallet-back-product { font-size: 14px; }
+}
+
+.wallet-generic { display:block; padding:20px; color:#fff; text-align:left; font-weight:650; }
+.wallet .wallet-back-product { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wallet .num.neg { color:var(--wallet-neg); }
+/* A arte original tem dígitos gravados. Em dados reais ou com o olho fechado,
+   preserve o cabeçalho da arte e substitua a área numerada. */
+.wallet-digits {
+  position:absolute; inset:55% 0 0; padding:0 6% 6%; display:flex; align-items:end;
+  background:linear-gradient(transparent, #19191e 35%); color:white; text-align:left;
+}
+.wallet-back-thumb .p-bank-icon { width:100%; height:100%; border-radius:0; }
+.wallet .num.pos { color:#3be38b; }

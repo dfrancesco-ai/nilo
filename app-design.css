@@ -1,0 +1,338 @@
+@font-face {
+  font-family:"Nilo Script";
+  src:url("brand/nilo/fonts/NiloScript-Regular.woff2") format("woff2"), url("brand/nilo/fonts/NiloScript-Regular.woff") format("woff");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Nilo Script";
+  src:url("brand/nilo/fonts/NiloScript-Bold.woff2") format("woff2"), url("brand/nilo/fonts/NiloScript-Bold.woff") format("woff");
+  font-weight:700;
+  font-style:normal;
+  font-display:swap;
+}
+:root {
+  --glass-panel: rgba(43, 43, 48, .52);
+  --glass-control: rgba(135, 135, 145, .15);
+  --glass-edge: rgba(255, 255, 255, .19);
+  --glass-highlight: rgba(255, 255, 255, .18);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, .18);
+}
+body.norte-app {
+  --bg: #060607;
+  --surface: #202024;
+  --surface-2: #303035;
+  --line: rgba(255, 255, 255, .12);
+  --fg: #f4f4f2;
+  --muted: #b5b5bd;
+  --faint: #aaaab5;
+  --accent: #bde6ca;
+  --accent-soft: rgba(99, 208, 147, .12);
+  --action: #3be38b;
+  --highlight: #e9dec8;
+  --highlight-soft: rgba(233, 222, 200, .08);
+  --pos: #3be38b;
+  --neg: #f34d68;
+  --r: 27px;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.45 var(--f-ui);
+}
+html:has(body.norte-app) { scrollbar-width: none; }
+html:has(body.norte-app)::-webkit-scrollbar { display: none; }
+.norte-app .app { display: block; }
+.norte-app .side { display: none; }
+.norte-app main { margin: 0; padding: 0; }
+.norte-app .wrap { width: 100%; max-width: 580px; margin: auto; padding: 28px 16px 120px; gap: 20px; }
+.norte-app.pierre-home-mode .wrap { padding: 0; }
+.norte-app .top { align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.norte-app h1 { font-size: 31px; line-height: 1.2; font-weight: 400; letter-spacing: -1px; }
+.norte-app .sub { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.norte-app .card h2 { font-size: 16px; font-weight: 500; }
+.app-aurora {
+  position: fixed;
+  top: -80px;
+  left: 50%;
+  width: min(600px, 100vw);
+  height: 670px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 0%, #29292d88, transparent 65%),
+    linear-gradient(180deg, #14141666, transparent 70%);
+  filter: blur(25px);
+}
+body.norte-app { isolation: isolate; }
+.app-chrome { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.app-chrome .p-eye { color: var(--fg); text-decoration: none; }
+.norte-app :is(.card, .p-account-card, .sheet) {
+  background:
+    linear-gradient(130deg, var(--glass-highlight), transparent 28%, transparent 75%, rgba(255, 255, 255, .04)),
+    var(--glass-panel);
+  border: 1px solid var(--glass-edge);
+  border-radius: 27px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 -1px 0 rgba(255, 255, 255, .025),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+.norte-app :is(.p-ask, .p-dock, .p-shopping, .p-eye, .p-bank-picker, .tabbar) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .03)), rgba(68, 68, 76, .31);
+  border: 1px solid rgba(255, 255, 255, .23);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .22), 0 8px 28px rgba(0, 0, 0, .18);
+  -webkit-backdrop-filter: blur(24px) saturate(1.65);
+  backdrop-filter: blur(24px) saturate(1.65);
+}
+.norte-app :is(.btn, .chip, .finance-tabs a, .finance-controls select) {
+  background: var(--glass-control);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+  border-radius: 99px;
+  color: var(--fg);
+  min-height: 44px;
+}
+.norte-app :is(.finance-tabs a[aria-current="page"], .chip[aria-current="page"], .chip[aria-pressed="true"]) {
+  background: #eee8dc;
+  color: #181818;
+  border-color: #eee8dc;
+}
+.norte-app .btn.primary { background: var(--action); color: #092015; }
+.norte-app .p-card-title, .norte-app .p-bank-name small, .norte-app .p-bank-value small,
+.norte-app .p-alert-card p, .norte-app .p-category-card a, .norte-app .p-summary-note { color: #bcbcc4; }
+.norte-app .p-ask { color: #e0e0e4; }
+.norte-app .p-aurora { height: 550px; }
+.norte-app .bank-row, .norte-app .row { border-color: rgba(255, 255, 255, .1); }
+.norte-app .row { min-height: 56px; }
+.norte-app .row .t small { font-size: 13px; }
+.norte-app .row .t b, .norte-app .row .t small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.norte-app :is(.field input, .field select, .field textarea) {
+  background: rgba(0, 0, 0, .22);
+  border-color: var(--glass-edge);
+  color: var(--fg);
+}
+.norte-app :is(.grid, .cmp) { gap: 16px; }
+.norte-app .finance-tabs { gap: 4px; }
+.norte-app .finance-tabs a { padding-inline: 14px; }
+.norte-app > .tabbar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0;
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(550px, calc(100% - 28px));
+  transform: translateX(-50%);
+  border-radius: 36px;
+  padding: 3px 4px;
+  z-index: 40;
+}
+.norte-app > .tabbar a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  gap: 0;
+  font-size: 10px;
+  font-weight: 500;
+  background: none;
+  color: #dddde1;
+  text-decoration: none;
+  border-radius: 28px;
+  overflow-wrap: anywhere;
+}
+.norte-app > .tabbar a::before {
+  content: "";
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.norte-app > .tabbar a[aria-current="page"]::before { background: rgba(0, 0, 0, .32); }
+.norte-app > .tabbar :is(.nilo-nav-icon, .nilo-nav-mascot) { display: block; position: relative; z-index: 1; }
+.norte-app > .tabbar .nilo-nav-icon { width: 26px; height: 26px; }
+.norte-app > .tabbar .nilo-nav-mascot {
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(.5px 0 0 currentColor) drop-shadow(-.5px 0 0 currentColor) drop-shadow(0 .5px 0 currentColor) drop-shadow(0 -.5px 0 currentColor);
+}
+/* A máscara no pseudo-elemento preserva o contorno aplicado ao ícone. */
+.norte-app > .tabbar .nilo-nav-mascot::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  -webkit-mask: url("brand/nilo/mascote-nilo-transparente.png") center / contain no-repeat;
+  mask: url("brand/nilo/mascote-nilo-transparente.png") center / contain no-repeat;
+}
+.norte-app .tablewrap { border-radius: 20px; }
+.norte-app .sheet-bg { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root[data-theme="light"] body.norte-app {
+  min-height: 100%;
+  height: auto;
+  --bg: #f5f0e6;
+  --surface: #f4eee2;
+  --surface-2: #e7e0d3;
+  --line: rgba(48, 42, 32, .17);
+  --fg: #23221f;
+  --muted: #514e48;
+  --faint: #625f58;
+  --accent: #195d3b;
+  --accent-soft: rgba(59, 227, 139, .15);
+  --pos: #0b6c43;
+  --neg: #ae2435;
+  --glass-panel: rgba(255, 253, 245, .65);
+  --glass-control: rgba(255, 255, 255, .45);
+  --glass-edge: rgba(90, 80, 60, .2);
+  --glass-shadow: 0 10px 30px rgba(50, 42, 22, .07);
+  color-scheme: light;
+}
+:root[data-theme="light"] .norte-app:has(.top .sub) .app-aurora { opacity: .32; }
+:root[data-theme="light"] .p-aurora { opacity: .22; }
+:root[data-theme="light"] .pierre-home .p-bank-row { color: var(--fg); }
+:root[data-theme="light"] .pierre-home :is(.p-card-title, .p-card-title span:last-child, .p-alert-card p, .p-category-card a, .p-category-count) {
+  color: var(--muted);
+}
+:root[data-theme="light"] .pierre-home :is(.p-flow-track, .p-distribution, .p-category-distribution) { background: var(--line); }
+:root[data-theme="light"] .pierre-home .p-flow-net { border-color: var(--line); }
+:root[data-theme="light"] .pierre-home .p-bank-menu { background: var(--surface); border-color: var(--glass-edge); box-shadow: var(--glass-shadow); }
+:root[data-theme="light"] .pierre-home :is(.p-bank-option, .p-bank-manage) { color: var(--fg); }
+:root[data-theme="light"] .pierre-home .p-bank-option[aria-pressed="true"] { background: var(--accent-soft); }
+:root[data-theme="light"] .pierre-home .p-bank-check { color: var(--pos); }
+:root[data-theme="light"] .norte-app > .tabbar {
+  background: rgba(248, 243, 231, .65);
+}
+:root[data-theme="light"] .norte-app > .tabbar a {
+  color: var(--fg);
+}
+:root[data-theme="light"] .norte-app > .tabbar a[aria-current="page"] {
+  background: none;
+}
+:root[data-theme="light"] .norte-app > .tabbar a[aria-current="page"]::before {
+  background: rgba(59, 227, 139, .28);
+}
+:root[data-theme="light"] .norte-app .p-eye,
+:root[data-theme="light"] .norte-app .p-mini-banks > span:last-child {
+  color: var(--fg);
+}
+:root[data-theme="light"] .norte-app .nilo-profile-avatar {
+  border-color: rgba(35, 34, 31, .45);
+  background: rgba(255, 255, 255, .32);
+}
+:root[data-theme="light"] .norte-app .nilo-profile-avatar img {
+  filter: brightness(0) drop-shadow(.4px 0 0 #23221f) drop-shadow(-.4px 0 0 #23221f) drop-shadow(0 .4px 0 #23221f) drop-shadow(0 -.4px 0 #23221f);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .norte-app :is(.card, .p-account-card, .sheet) { background: #27272d; }
+  .norte-app :is(.p-ask, .p-dock, .p-shopping, .tabbar) { background: #35353d; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .norte-app :is(.card, .p-account-card, .sheet, .p-ask, .p-dock, .p-shopping, .tabbar) {
+    background: #27272d;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 350px) {
+  .norte-app .wrap { padding-inline: 12px; }
+  .norte-app .finance-tabs a { padding-inline: 11px; font-size: 13px; }
+  .norte-app > .tabbar a { font-size: 9px; }
+}
+
+/* Identidade Nilo: assinatura fornecida, avatar pessoal preservado. */
+.nilo-brand-profile { display:flex; align-items:center; gap:10px; min-width:0; }
+.nilo-logo { display:block; width:88px; height:36px; object-fit:contain; flex:none; }
+.brand .nilo-logo { width:120px; height:44px; }
+@media(max-width:360px) { .nilo-brand-profile { gap:6px; } .nilo-brand-profile .nilo-logo { width:62px; height:30px; } }
+
+/* Perfil Nilo com contorno circular e respiro ao redor do mascote. */
+.nilo-brand-profile .nilo-profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  padding: 0;
+  border: 1px solid #dddde180;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .04);
+  box-shadow: none;
+}
+.nilo-profile-avatar img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  opacity: .9;
+  filter: brightness(0) invert(1) drop-shadow(.4px 0 0 #dddde1) drop-shadow(-.4px 0 0 #dddde1) drop-shadow(0 .4px 0 #dddde1) drop-shadow(0 -.4px 0 #dddde1);
+}
+
+/* Referência iOS: hierarquia compacta, sem alterar o vidro dos cards. */
+.norte-app .p-card-title, .norte-app .p-category-card a { justify-content:flex-start; gap:6px; font-size:14px; font-weight:400; }
+.norte-app .p-total { font-size:30px; line-height:1.12; font-weight:600; letter-spacing:-.7px; margin:10px 0 14px; }
+.norte-app .p-bank-name strong { font-size:14px; font-weight:400; }
+.norte-app .p-bank-value { font-size:15px; font-weight:500; }
+.norte-app .p-flow-line { font-size:14px; }
+.norte-app .p-flow-net { font-size:15px; }
+.norte-app .p-flow-out { background:var(--neg); }
+.norte-app .card .head:has(.pill.sim) { flex-wrap:wrap; }
+.norte-app .card .big { font-size:30px; line-height:1.12; font-weight:600; }
+.norte-app .card .mid { font-size:24px; font-weight:600; }
+
+/* Saldo: aproximar título, valor e barra sem alterar os demais widgets. */
+.norte-app .p-balance-card { padding-top:13px; }
+.norte-app .p-balance-card .p-banks-toggle { min-height:24px; }
+.norte-app .p-balance-card > .p-total { margin:4px 0 9px; }
+
+/* Nilo Script somente nos títulos fora dos cards. */
+.norte-app .pierre-home > .p-greeting h1,
+.norte-app #view > .top h1,
+.norte-app #view > .finance-statement-heading {
+  font-family:"Nilo Script",cursive;
+  font-weight:700;
+  font-synthesis:none;
+  letter-spacing:0;
+}
+.norte-app .pierre-home > .p-greeting h1,
+.norte-app #view > .top h1,
+.norte-app #view > .finance-statement-heading { font-size:34px; line-height:1.3; }
+.norte-app .pierre-home > .p-greeting p,
+.norte-app #view > .top .sub {
+  font: 400 16px/1.45 var(--f-ui);
+  color: var(--muted);
+}
+/* Reforço local para o subtítulo sobre a aurora escura. */
+:root:not([data-theme="light"]) .p-greeting p {
+  position: relative;
+  width: fit-content;
+}
+:root:not([data-theme="light"]) .p-greeting p::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -15px -24px;
+  background: rgba(0, 0, 0, .55);
+  filter: blur(23px);
+}
+
+.norte-app #view > .finance-current-balance > .finance-current-balance-label { font-family:var(--f-ui); font-size:14px; line-height:1.45; font-weight:400; letter-spacing:0; }
