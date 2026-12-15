@@ -105,6 +105,7 @@
       </div>
     </header>
     <div class="p-greeting"><h1>Bom dia, Danilo</h1><p>Você está no Nilo</p></div>
+    ${window.passwordHint()}
     ${NiloData.review.pending.length ? `<a class="p-account-card review-link" href="#pendentes">Pendentes <b>${NiloData.review.pending.length}</b><span aria-hidden="true">›</span></a>` : ''}
     ${accounts()}
     ${cashFlow()}

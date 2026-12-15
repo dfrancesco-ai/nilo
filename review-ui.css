@@ -49,3 +49,7 @@
 .analysis-bar i,.analysis-key span::before { background:#f34d68 }
 .analysis-bar i+i,.analysis-key span+span::before { background:#ffb0bd }
 .analysis-chart .review-link { border-top:1px solid var(--line); font-size:14px }
+
+.login-link { color:var(--muted); text-decoration:underline; text-underline-offset:4px }
+#password-hint button { min-height:44px }
+#password-hint p { margin:0 0 12px; line-height:1.5 }

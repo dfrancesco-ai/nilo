@@ -63,18 +63,12 @@ function reviewAnalysis() {
     if (busy) return;
     busy = true;
     document.body.classList.add('review-busy');
-    let saved = false;
     try {
       await operation();
-      saved = true;
-      await refreshNilo();
+      if (!await refreshNilo()) return;
       layer.replaceChildren();
       toast('Lançamento atualizado');
     } catch {
-      if (saved) {
-        location.reload();
-        return;
-      }
       const error = layer.querySelector('[role=alert]');
       const message = 'Não foi possível salvar. Confira os dados ou atualize a página.';
       if (error) error.textContent = message;
