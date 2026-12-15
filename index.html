@@ -294,8 +294,8 @@ input[type=range]{width:100%;accent-color:var(--highlight)}
 <nav class="tabbar" id="tabbar" aria-label="Navegação principal"></nav>
 <div id="layer"></div>
 
-<script src="data/config.js?v=20261215f"></script>
-<script src="data/demo-store.js?v=20261215f"></script>
+<script src="data/config.js?v=20261216c"></script>
+<script src="data/demo-store.js?v=20261216c"></script>
 <script>
 /* ---------- ícones ---------- */
 const P={
@@ -428,20 +428,23 @@ function render(){
   v.style.animation='none';v.offsetHeight;v.style.animation='';
   const t2=document.getElementById('themeBtn2');if(t2)t2.onclick=toggleTheme;
 }
-document.querySelectorAll('[data-new]').forEach(b=>b.onclick=openSheet);
+document.querySelectorAll('[data-new]').forEach(b=>{
+  if(new URLSearchParams(location.search).get('demo')==='1') b.onclick=openSheet;
+  else {b.hidden=true;b.style.display='none';}
+});
 addEventListener('hashchange',()=>{if(!dataReady)return;render();scrollTo(0,0)});
 </script>
 
-<link rel="stylesheet" href="finance-ui.css?v=20261215f">
-<script src="finance-ui.js?v=20261215f"></script>
-<link rel="stylesheet" href="home-ui.css?v=20261215f">
-<script src="home-ui.js?v=20261216b"></script>
+<link rel="stylesheet" href="finance-ui.css?v=20261216c">
+<script src="finance-ui.js?v=20261216c"></script>
+<link rel="stylesheet" href="home-ui.css?v=20261216c">
+<script src="home-ui.js?v=20261216c"></script>
 <link rel="stylesheet" href="app-design.css">
-<script src="app-design.js?v=20261215f"></script>
-<link rel="stylesheet" href="wallet-ui.css?v=20261215f">
-<script src="wallet-ui.js?v=20261215f"></script>
-<link rel="stylesheet" href="review-ui.css?v=20261216b">
-<script src="data/cloud-store.js?v=20261215f"></script>
-<script src="review-ui.js?v=20261216a"></script>
-<script src="auth.js?v=20261216b"></script>
+<script src="app-design.js?v=20261216c"></script>
+<link rel="stylesheet" href="wallet-ui.css?v=20261216c">
+<script src="wallet-ui.js?v=20261216c"></script>
+<link rel="stylesheet" href="review-ui.css?v=20261216c">
+<script src="data/cloud-store.js?v=20261216c"></script>
+<script src="review-ui.js?v=20261216c"></script>
+<script src="auth.js?v=20261216c"></script>
 </body></html>

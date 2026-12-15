@@ -397,7 +397,7 @@
         if (!accountIds[tx.accountId]) return;
         if ((real || scenario.review) && tx.status !== 'posted') return;
         if (tx.effectiveDate < from || tx.effectiveDate >= to) return;
-        if (tx.kind === 'transfer') return; // transferências fora de receita/despesa
+        if (tx.kind === 'transfer' || tx.categoryId === 'transferencia_propria') return; // transferências fora de receita/despesa
         if (tx.amountCents > 0) incomeCents += tx.amountCents;
         else if (tx.amountCents < 0) expenseCents += -tx.amountCents; // magnitude positiva
       });

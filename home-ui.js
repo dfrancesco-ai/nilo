@@ -2,6 +2,10 @@
   let banksExpanded = true;
   const { bankMark: bankImage, money: value } = financial;
   const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12s3-5 9-5 9 5 9 5"/><circle cx="12" cy="12" r="3"/></svg>';
+  function greeting(){
+    const hour=Number(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
+    return hour<12?'Bom dia':hour<18?'Boa tarde':'Boa noite';
+  }
   function bankPicker() {
     const banks = financial.banks();
     const bankFilter = financial.institution;
@@ -37,10 +41,10 @@
 
   function categories() {
     const totals = financial.categories();
-    const total = financial.summary().expenseCents;
+    const total = [...totals.values()].reduce((sum,n)=>sum+n,0);
     const colors = ['#8b919d', '#20c569', '#e9b968'];
     return `<section class="p-account-card p-category-card">
-      <a href="#analise">Gastos por categoria · este mês <span aria-hidden="true">›</span></a>
+      <a href="#analise">Gastos confirmados · este mês <span aria-hidden="true">›</span></a>
       <strong class="p-total">${financial.amount(-total)}</strong>
       <div class="p-category-distribution" aria-hidden="true">${financial.hidden || total === 0 ? '' : [...totals.values()].map((amount, index) =>
         `<span style="flex:${amount};background:${colors[index % colors.length]}"></span>`).join('')}</div>
@@ -62,16 +66,16 @@
     const total = visible.length ? financial.summary().balanceCents : null;
     const magnitude = visible.reduce((sum, bank) => sum + Math.abs(bank.balance || 0), 0);
     const distributionLabel = financial.hidden ? 'Valores ocultos' : magnitude === 0 ? 'Nenhum saldo para distribuir' :
-      'Participação pelo valor absoluto dos saldos: ' + visible.map(bank =>
+      'Participação pelo valor absoluto dos saldos: ' + visible.filter(bank=>bank.balance!=null).map(bank =>
         bank.name + ' ' + (Math.abs(bank.balance) / magnitude * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'
       ).join(', ');
-    const segments = financial.hidden || magnitude === 0 ? '' : visible.filter(bank => bank.balance !== 0).map(bank =>
+    const segments = financial.hidden || magnitude === 0 ? '' : visible.filter(bank => bank.balance != null && bank.balance !== 0).map(bank =>
       `<span style="flex:${Math.abs(bank.balance)};background:${bank.color}"></span>`).join('');
     return `<section class="p-account-card p-balance-card">
       <button class="p-card-title p-banks-toggle" data-p-banks-toggle type="button"
         aria-expanded="${banksExpanded}" aria-controls="p-banks-collapse"
         aria-label="${banksExpanded ? 'Recolher bancos' : 'Expandir bancos'}">
-        <span>Saldo em contas</span><span class="p-chevron" aria-hidden="true">›</span>
+        <span>Saldo em contas${visible.some(b=>b.balance==null)?' · parcial':''}</span><span class="p-chevron" aria-hidden="true">›</span>
       </button>
       <strong class="p-total ${financial.hidden || !total ? '' : total < 0 ? 'neg' : 'pos'}">${value(total)}</strong>
       <div class="p-distribution" role="img" aria-label="${distributionLabel}">${segments}</div>
@@ -104,7 +108,7 @@
         ${bankPicker()}
       </div>
     </header>
-    <div class="p-greeting"><h1>Bom dia, Danilo</h1><p>Você está no Nilo</p></div>
+    <div class="p-greeting"><h1>${greeting()}, Danilo</h1><p>Você está no Nilo</p></div>
     ${NiloData.review.pending.length ? `<a class="p-account-card review-link" href="#pendentes">Pendentes <b>${NiloData.review.pending.length}</b><span aria-hidden="true">›</span></a>` : ''}
     ${accounts()}
     ${cashFlow()}

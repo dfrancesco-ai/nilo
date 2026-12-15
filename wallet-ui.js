@@ -56,14 +56,14 @@
       const date = civil(item.date);
       const label = +date === +today ? 'Hoje' : +date === +addD(today,-1) ? 'Ontem' : dateLabel(item.date);
       return `<div class="wallet-line">
-        <span class="wallet-line-desc"><b>${escapeText(item.description || 'Compra')}</b><small>${label} · ${escapeText(financial.category(item.categoryId))}</small></span>
+        <span class="wallet-line-desc"><b>${escapeText(item.description || 'Compra')}</b><small>${label} · ${item.status==='pending'?'Pendente · ':''}${escapeText(financial.category(item.categoryId))}</small></span>
         <span class="wallet-line-val">${financial.amount(item.amountCents)}</span>
       </div>`;
     }).join('');
     return `<section class="wallet-sec">
         <h3>${card.status==='fechada'?'Fatura fechada':card.currentInvoiceEstimated?'Fatura atual · estimativa':'Fatura atual'}</h3>
         <div class="wallet-kpi"><span class="wallet-kpi-val">${financial.amount(card.invoice)}</span><span class="wallet-status is-${card.status}">Fatura ${card.status}</span></div>
-        <div class="wallet-meta"><span>Fechamento <b>${day(card.closingDay)}</b></span><span>Vencimento <b>${day(card.dueDay)}</b></span></div>
+        <div class="wallet-meta"><span>Fechamento <b>${day(card.closingDay)}</b></span><span>Vencimento <b>${card.status==='fechada'?dateLabel(card.closedInvoiceDueDate):day(card.dueDay)}</b></span></div>
       </section>
       <section class="wallet-sec"><h3>Últimos lançamentos</h3>${body || '<p>Sem lançamentos disponíveis.</p>'}</section>`;
   }

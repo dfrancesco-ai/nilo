@@ -31,11 +31,10 @@ const financial = (() => {
   }
   function categories() {
     const totals = new Map();
-    const ids = new Set(accounts().map(item => item.id));
-    for (const item of transactions(true)) {
-      if ((item.status !== 'posted') || !ids.has(item.accountId) || item.kind === 'transfer' || !(item.amountCents < 0)) continue;
-      const name = category(item.categoryId);
-      totals.set(name, (totals.get(name) || 0) - item.amountCents);
+    for(const item of NiloData.review.spendingFor(institution)){
+      if(!item.confirmados_centavos) continue;
+      const name=item.nome || (item.categoria_id ? category(item.categoria_id) : 'Sem categoria');
+      totals.set(name,(totals.get(name)||0)+item.confirmados_centavos);
     }
     return totals;
   }
@@ -73,7 +72,7 @@ const financial = (() => {
     const query = applyFilters ? normalizeSearch(statementSearch.trim()) : '';
     const labels = new Map(accounts().map(a => [a.id, a.displayName || bankName(a.institutionId)]));
     const filtered = transactions(location.hash === '#movs', limit).map(tx => ({
-      pending: tx.status && tx.status !== 'posted', d: tx.effectiveDate, v: tx.amountCents, tr: tx.kind === 'transfer',
+      id:tx.id, pending: tx.status && tx.status !== 'posted', d: tx.effectiveDate, v: tx.amountCents, tr: tx.kind === 'transfer',
       desc: tx.description || 'Movimentação', cat: category(tx.categoryId),
       account: labels.get(tx.accountId) || 'Conta'
     })).filter(item => (!applyFilters || statementType === 'all' ||
@@ -93,11 +92,11 @@ const financial = (() => {
       const total = items.reduce((sum, item) => sum + (item.tr || item.pending ? 0 : item.v), 0);
       return `<section class="finance-statement-day" aria-label="${label}">
         <div class="finance-statement-date"><h3>${label}</h3><span class="finance-statement-day-total"><span class="finance-sr-only">${hidden ? '' : total < 0 ? 'Saída líquida dos itens exibidos: ' : 'Entrada líquida dos itens exibidos: '}</span>${amount(total)}</span></div>
-        ${items.map(item => `<div class="finance-statement-row">
+        ${items.map(item => `<button type="button" class="finance-statement-row" data-classify-id="${escapeText(item.id)}" title="Alterar categoria ou transferência">
           <span class="finance-statement-icon" aria-hidden="true">${statementIcon(item)}</span>
-          <div class="finance-statement-description"><b>${escapeText(item.desc)}</b><small>${item.pending ? 'Pendente · ' : ''}${item.tr ? 'Transferência entre contas' : escapeText(item.cat === '?' ? 'Categoria a definir' : item.cat)} · ${escapeText(item.account)}</small></div>
-          <div class="finance-statement-value"><span class="finance-sr-only">${hidden ? '' : item.tr ? 'Transferência: ' : item.v < 0 ? 'Saída: ' : 'Entrada: '}</span>${amount(item.v)}</div>
-        </div>`).join('')}
+          <span class="finance-statement-description"><b>${escapeText(item.desc)}</b><small>${item.pending ? 'Pendente · ' : ''}${item.tr ? 'Transferência entre contas' : escapeText(item.cat === '?' ? 'Categoria a definir' : item.cat)} · ${escapeText(item.account)}</small></span>
+          <span class="finance-statement-value"><span class="finance-sr-only">${hidden ? '' : item.tr ? 'Transferência: ' : item.v < 0 ? 'Saída: ' : 'Entrada: '}</span>${amount(item.v)}</span>
+        </button>`).join('')}
       </section>`;
     }).join('');
   }
@@ -120,7 +119,7 @@ const financial = (() => {
   function currentBalance(compact = false) {
     const total = summary().balanceCents;
     if (!accounts().length) return '<section class="card"><p class="muted">Nenhuma conta disponível.</p></section>';
-    return `<div class="finance-current-balance ${compact ? 'is-compact' : ''}"><strong>${amount(total)}</strong><span class="finance-current-balance-label">Saldo atual</span></div>`;
+    return `<div class="finance-current-balance ${compact ? 'is-compact' : ''}"><strong>${amount(total)}</strong><span class="finance-current-balance-label">${accounts().some(a=>a.balanceCents==null)?'Saldo informado · parcial':'Saldo atual'}</span></div>`;
   }
 
   function upcomingCommitments() {
@@ -150,7 +149,7 @@ const financial = (() => {
         <a class="p-bank-manage" href="#configuracoes">Gerenciar contas</a>
       </div>
     </header>`;
-    if (current === 'extrato') return toolbar + '<h1 class="finance-statement-heading">Extrato</h1>';
+    if (current === 'extrato') return toolbar + '<h1 class="finance-statement-heading">Extrato</h1><p class="muted">Toque para alterar a categoria ou marcar uma transferência própria.</p>';
     return toolbar + header('Finanças', '') + `
       <nav class="finance-tabs" aria-label="Visões financeiras">
         ${[['financas', 'Contas'], ['cartoes', 'Cartões'], ['dividas', 'Dívidas'], ['analise', 'Análise']].map(([route, label]) =>
@@ -252,6 +251,7 @@ const financial = (() => {
   const baseRender = render;
   render = function renderFinance() {
     if (!dataReady) return;
+    if (institution!=='all' && !bank(institution)) institution='all';
     baseRender();
     const page = location.hash.slice(1);
     const view = document.getElementById('view');

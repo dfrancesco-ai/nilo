@@ -4,6 +4,7 @@
   const demo = new URLSearchParams(location.search).get('demo') === '1';
   const redirect = location.origin + location.pathname;
   const storageKey = 'nilo-auth';
+  let lastLoad = 0;
   let client, owner, leaving = false, checking = false, offline = false, loading = false;
 
   function limited(error) {
@@ -79,6 +80,7 @@
   function show(api) {
     if (leaving) return;
     offline = false;
+    lastLoad = Date.now();
     window.NiloData = api;
     dataReady = true;
     document.body.classList.remove('login-mode');
@@ -225,6 +227,7 @@
   function disconnected() {
     if (leaving) return;
     offline = true;
+    window.NiloData = null;
     dataReady = false;
     document.getElementById('layer').replaceChildren();
     document.body.classList.remove('pierre-home-mode');
@@ -235,14 +238,19 @@
   }
 
   async function hydrate() {
-    if (loading || leaving) return;
-    loading = true;
-    try { show(await NiloCloud.load(client)); return true; }
-    catch { disconnected(); return false; }
-    finally { loading = false; }
+    if (leaving) return false;
+    if (loading) return loading;
+    loading = Promise.resolve().then(()=>NiloCloud.load(client))
+      .then(api=>{show(api);return !leaving;})
+      .catch(()=>{disconnected();return false;})
+      .finally(()=>{loading=false;});
+    return loading;
   }
-  window.refreshNilo = () => {
-    if (!demo) return hydrate();
+  window.refreshNilo = async () => {
+    if (!demo) {
+      if (loading) await loading;
+      return hydrate();
+    }
     render();
     return true;
   };
@@ -267,7 +275,8 @@
       if (data.session) {
         if (!owner) accept(data.session);
         else if (owner !== data.session.user.id) location.reload();
-        else if (offline) await hydrate();
+        else if (offline || (Date.now()-lastLoad>=60000 &&
+          !document.querySelector?.('dialog[open],.review-busy'))) await hydrate();
       } else if (owner || localStorage.getItem(storageKey)) disconnected();
       else if (offline) { offline = false; login(); }
     } catch { disconnected(); }
@@ -308,7 +317,7 @@
       document.head.append(script);
     });
     client = window.supabase.createClient(NiloConfig.url,NiloConfig.key,{
-      auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
+      auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},
       global:{fetch:request}
     });
     client.auth.onAuthStateChange((event,session) => {

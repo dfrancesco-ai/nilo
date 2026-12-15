@@ -25,6 +25,34 @@
     }
   }
 
+  // Mesmos critérios de nilo_srv_gastos_por_categoria para a seleção de um banco e o demo.
+  function reviewScope(scenario, categories, day) {
+    const accounts = new Map([...scenario.accounts,...scenario.cards].map(a=>[a.id,a]));
+    const byCategory = new Map(categories.map(c=>[c.id,c]));
+    return {
+      accountLabel(id) { return accounts.get(id)?.displayName || 'Revolut'; },
+      movement(id) {
+        const t=scenario.transactions.find(t=>t.id===id);
+        if(t) return {id,data:t.effectiveDate,descricao:t.description,valor_centavos:t.amountCents,
+          categoria_id:t.kind==='transfer'?'transferencia_propria':t.categoryId};
+      },
+      spendingFor(bank) {
+        if(bank==='all' && scenario.cloud) return this.spending;
+        const totals=new Map();
+        for(const t of [...scenario.transactions,...scenario.cardPurchases]){
+          if(bank!=='all' && accounts.get(t.accountId || t.cardId)?.institutionId!==bank) continue;
+          const key=t.categoryId || null;
+          const c=byCategory.get(key);
+          if(t.kind==='transfer' || key==='transferencia_propria' || (c?.grupo && c.grupo!=='despesa')
+            || t.amountCents>=0 || !(t.effectiveDate || t.date).startsWith(day.slice(0,7))) continue;
+          if(!totals.has(key)) totals.set(key,{categoria_id:key,nome:c?.nome,confirmados_centavos:0,pendentes_centavos:0});
+          totals.get(key)[t.status==='pending'?'pendentes_centavos':'confirmados_centavos']-=t.amountCents;
+        }
+        return [...totals.values()];
+      }
+    };
+  }
+
   async function load(client, day = todayBR()) {
     const start = day.slice(0,7) + '-01';
     const end = iso(new Date(Date.UTC(+day.slice(0,4), +day.slice(5,7), 0)));
@@ -66,7 +94,9 @@
     };
     const api = makeApi(scenario,civilDate(day));
     const review = {
-      categories, pending:pending.filter(t=>t.conta==='revolut_brl' && ['bot','atalho'].includes(t.origem)), unknown, spending,
+      ...reviewScope(scenario,categories,day),
+      categories, pending:pending.filter(t=>['extrato','bot','atalho','manual'].includes(t.origem)),
+      unknown:unknown.filter(t=>!pending.some(p=>p.id===t.id && p.origem!=='pluggy')), spending,
       revise(id, action, changes = {}) {
         return result(client.rpc('nilo_revisar_pendente', {
           p_id:id, p_acao:action, p_valor_centavos:changes.value ?? null, p_descricao:changes.description ?? null,
@@ -89,33 +119,27 @@
     const api = makeApi(scenario,date);
     const categories = ['Mercado','Transporte','Restaurantes','Compras','Saúde','Assinaturas','Outros']
       .map(nome=>({id:nome.toLowerCase().replace('ú','u'),nome}));
+    categories.push({id:'transferencia_propria',nome:'Transferência própria',grupo:'transferencia'},
+      {id:'outras_receitas',nome:'Outras receitas',grupo:'receita'});
     const pending = [
       {id:'demo1',data:day,descricao:'Café do Parque',valor_centavos:-2450,origem:'atalho',categoria_id:'restaurantes'},
       {id:'demo2',data:day,descricao:'Táxi Central',valor_centavos:-4280,origem:'bot',categoria_id:'transporte'}
     ];
     const unknown = [{id:'demo3',data:day,descricao:'Empório da Praça',valor_centavos:-8390,origem:'pluggy'}];
     const add = (row,status) => scenario.transactions.push({id:row.id,accountId:'acc_revolut_cc',effectiveDate:row.data,
-      amountCents:row.valor_centavos,description:row.descricao,categoryId:row.categoria_id,kind:row.valor_centavos<0?'expense':'income',status});
+      amountCents:row.valor_centavos,description:row.descricao,categoryId:row.categoria_id,kind:row.categoria_id==='transferencia_propria'?'transfer':row.valor_centavos<0?'expense':'income',status});
     pending.forEach(row=>add(row,'pending'));
     add(unknown[0],'posted');
     const review = {
       categories, pending, unknown,
-      get spending() {
-        const totals = new Map();
-        for (const t of scenario.transactions) {
-          if (t.kind === 'transfer' || t.amountCents >= 0 || !t.effectiveDate.startsWith(day.slice(0,7))) continue;
-          const key = t.categoryId || null;
-          if (!totals.has(key)) totals.set(key,{categoria_id:key,confirmados_centavos:0,pendentes_centavos:0});
-          totals.get(key)[t.status==='pending'?'pendentes_centavos':'confirmados_centavos'] -= t.amountCents;
-        }
-        return [...totals.values()];
-      },
+      ...reviewScope(scenario,categories,day),
+      get spending() { return this.spendingFor('all'); },
       async revise(id,action,changes) {
         const row = pending.find(t=>t.id===id);
         if (!row) throw new Error('Lançamento indisponível');
         scenario.transactions = scenario.transactions.filter(t=>t.id!==id);
         if (action === 'corrigir') {
-          Object.assign(row,{valor_centavos:changes.value,descricao:changes.description,data:changes.date,categoria_id:changes.category});
+          Object.assign(row,{valor_centavos:changes.value,descricao:changes.description,data:changes.date,categoria_id:changes.category || row.categoria_id});
 
         }
         pending.splice(pending.indexOf(row),1);
@@ -124,9 +148,17 @@
           if (!row.categoria_id) unknown.push(row);
         }
       },
-      async classify(id,category) {
-        scenario.transactions.find(t=>t.id===id).categoryId=category;
-        unknown.splice(unknown.findIndex(t=>t.id===id),1);
+      async classify(id,category,pattern) {
+        for(const t of scenario.transactions){
+          if(t.id!==id && (!pattern || t.manual || !t.description.toLowerCase().includes(pattern.toLowerCase()))) continue;
+          t.manual=t.id===id;
+          t.categoryId=category;
+          t.kind=category==='transferencia_propria'?'transfer':t.amountCents<0?'expense':'income';
+          const row=pending.find(p=>p.id===t.id);
+          if(row) row.categoria_id=category;
+          const index=unknown.findIndex(r=>r.id===t.id);
+          if(index>=0) unknown.splice(index,1);
+        }
       }
     };
     return Object.assign(api,{review,ready:Promise.resolve(api)});

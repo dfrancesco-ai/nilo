@@ -1,13 +1,13 @@
 function reviewAnalysis() {
   const {hidden,amount} = financial;
-  const rows = [...NiloData.review.spending];
+  const rows = [...NiloData.review.spendingFor(financial.institution)];
   const total = r => r.confirmados_centavos + r.pendentes_centavos;
   const name = r => r.nome || (r.categoria_id ? financial.category(r.categoria_id) : 'Sem categoria');
   rows.sort((a,b)=>hidden ? name(a).localeCompare(name(b)) : total(b)-total(a));
   const max = Math.max(1,...rows.map(total));
   return `<section class="card analysis-chart">
     <h2>Gastos por categoria</h2>
-    <p class="muted">Este mês · Todos os bancos e cartões</p>
+    <p class="muted">Este mês · ${financial.institution==='all'?'Todos os bancos e cartões':escapeText(financial.bank(financial.institution)?.name)}</p>
     ${rows.length ? `<div class="analysis-key"><span>Confirmados</span><span>Pendentes</span></div>` : '<p>Sem gastos neste mês.</p>'}
     ${rows.map(r=>`<div class="analysis-item">
       <div class="review-line"><b>${escapeText(name(r))}</b>
@@ -31,7 +31,7 @@ function reviewAnalysis() {
     </select></label>`;
   }
   function row(t,index,unclassified=false) {
-    const subtitle = [dateLabel(t.data),unclassified?'':'Revolut',origin(t.origem),
+    const subtitle = [dateLabel(t.data),NiloData.review.accountLabel(t.conta),origin(t.origem),
       unclassified?'':t.categoria_id?financial.category(t.categoria_id):'Sem categoria'].filter(Boolean).join(' · ');
     return `<article class="review-row" data-index="${index}">
       <div class="review-line"><b>${escapeText(t.descricao)}</b>${financial.amount(t.valor_centavos)}</div>
@@ -41,6 +41,7 @@ function reviewAnalysis() {
           <button class="btn primary" data-review="aprovar">Aprovar</button>
           <button class="btn" data-review="corrigir">Corrigir</button>
           <button data-review="excluir">Excluir</button>
+          <button class="btn" data-review="categoria">Classificar</button>
         </div>`}
     </article>`;
   }
@@ -49,7 +50,7 @@ function reviewAnalysis() {
     const {pending,unknown} = NiloData.review;
     const visibility = `<button class="p-eye" data-review-eye aria-label="${financial.hidden?'Mostrar':'Ocultar'} valores" aria-pressed="${financial.hidden}">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12s3-5 9-5 9 5 9 5"/><circle cx="12" cy="12" r="3"/></svg></button>`;
-    return header('Pendentes','Revolut · Atalho e Grok',visibility) +
+    return header('Pendentes','Atalho, Grok e extratos',visibility) +
       `<section class="card review-list" aria-label="Aguardando aprovação">
         ${pending.map((t,i)=>row(t,i)).join('') || '<p class="muted">Tudo revisado por aqui.</p>'}
       </section>
@@ -119,14 +120,15 @@ function reviewAnalysis() {
       const category = fields.category.value;
       if (classify) {
         const pattern = fields.always.checked ? fields.pattern.value.trim() : null;
-        if (pattern==='') return error.textContent='Informe um trecho específico da descrição.';
+        if (pattern!==null && /^(|pix|ted|transfer[eê]ncia|transfers|sa[ií]da|entrada|compra no cart[aã]o|cr[eé]dito no cart[aã]o|transfer[eê]ncia pr[oó]pria)$/i.test(pattern)) return error.textContent='Informe um trecho específico da descrição.';
         return save(()=>review.classify(t.id,category,pattern));
       }
       const [whole,fraction=''] = fields.amount.value.split(/[.,]/);
       const value = (+whole*100 + Number(fraction.padEnd(2,'0'))) * (fields.direction.value==='out'?-1:1);
       const description = fields.description.value.trim();
       if (!description || !Number.isSafeInteger(value) || !value) return error.textContent='Informe a descrição e um valor válido maior que zero.';
-      save(()=>review.revise(t.id,action,{value,description,date:fields.date.value,category}));
+      save(()=>review.revise(t.id,action,{value,description,date:fields.date.value,
+        category:category===t.categoria_id?null:category}));
     };
   }
   addEventListener('hashchange',()=>layer.querySelector('dialog')?.close());
@@ -138,6 +140,12 @@ function reviewAnalysis() {
       document.querySelector('[data-review-eye]').focus();
       return;
     }
+    const movement=event.target.closest('[data-classify-id]');
+    if(movement){
+      const t=NiloData.review.movement(movement.dataset.classifyId);
+      if(t) openReview(t,'classificar');
+      return;
+    }
     const button = event.target.closest('[data-review]');
     if (!button) return;
     const action = button.dataset.review;
@@ -146,6 +154,6 @@ function reviewAnalysis() {
     const item = items[button.closest('[data-index]').dataset.index];
     if (action==='aprovar') return save(()=>review.revise(item.id,action));
     if (action==='corrigir' && financial.hidden) return toast('Mostre os valores para corrigir.');
-    openReview(item,action);
+    openReview(item,action==='categoria'?'classificar':action);
   });
 })();
